@@ -79,20 +79,6 @@ export function ShortlistSpotCard({
       style={{ border: REEL_CARD_BORDER }}
     >
       <Group gap="sm" wrap="nowrap" align="flex-start">
-        {onShotChange && (
-          <Checkbox
-            className={classes.raised}
-            aria-label={`${spot.title}: shot`}
-            checked={spot.shot}
-            onChange={(event) => onShotChange(event.currentTarget.checked)}
-            disabled={!CAN_EDIT_SPOTS}
-            color="amber"
-            iconColor="var(--mantine-color-teal-9)"
-            size="lg"
-            radius="sm"
-            style={{ alignSelf: "center", flex: "none" }}
-          />
-        )}
         {spot.coverImageUrl ? (
           <Image
             src={spot.coverImageUrl}
@@ -217,6 +203,25 @@ export function ShortlistSpotCard({
             </Menu.Item>
           </Menu.Dropdown>
         </Menu>
+      )}
+
+      {/* Between the menu and the number, in the gutter kept clear of the text. */}
+      {onShotChange && (
+        <Checkbox
+          className={classes.raised}
+          aria-label={`${spot.title}: shot`}
+          checked={spot.shot}
+          onChange={(event) => onShotChange(event.currentTarget.checked)}
+          disabled={!CAN_EDIT_SPOTS}
+          color="amber"
+          iconColor="var(--mantine-color-teal-9)"
+          size="md"
+          radius="sm"
+          pos="absolute"
+          top="50%"
+          right={14}
+          style={{ transform: "translateY(-50%)" }}
+        />
       )}
 
       <UpcomingPostNumber
