@@ -26,7 +26,7 @@ import { UpcomingPostSheet } from "./UpcomingPostSheet";
 import { getUpcomingTabId, UPCOMING_TABS, type UpcomingTabId } from "./UpcomingPosts.constants";
 import { UpcomingReelCard } from "./UpcomingReelCard";
 
-// The Upcoming page: everything captured and waiting to be posted, split into Carousels and Reels
+// The Captured page: everything captured and waiting to be posted, split into Carousels and Reels
 // tabs. Posts can be dragged into the order they'll go out; new ones start at the top.
 export function UpcomingPosts() {
   const theme = useMantineTheme();
@@ -71,7 +71,7 @@ export function UpcomingPosts() {
           <IconChevronLeft size={24} />
         </ActionIcon>
         <Title order={1} fz="lg" c="teal.0">
-          Posts
+          Captured
         </Title>
         {CAN_EDIT_SPOTS ? (
           <ActionIcon

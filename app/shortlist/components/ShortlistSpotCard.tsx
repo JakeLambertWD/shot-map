@@ -7,7 +7,7 @@ import {
   UPCOMING_POST_NUMBER_GUTTER,
   UpcomingPostNumber,
   type UpcomingPostDragHandle,
-} from "@/app/upcoming/components/UpcomingPostNumber";
+} from "@/app/captured/components/UpcomingPostNumber";
 import { CAN_EDIT_SPOTS, type ShortlistContent } from "@/lib/photo-spots";
 import type { ShortlistSpot } from "@/server/routers/shortlist";
 import { ActionIcon, Center, Group, Image, Menu, Paper, Stack, Text } from "@mantine/core";
@@ -31,7 +31,7 @@ type ShortlistSpotCardProps = {
   isRemoving: boolean;
 };
 
-// An Shortlist spot as a card, like a post on the Posts page: its cover photo, then its name,
+// A Shortlist spot as a card, like a post on the Captured page: its cover photo, then its name,
 // postcode, what it's being shot for and the conditions it suits. Tapping the card opens the spot.
 export function ShortlistSpotCard({
   spot,

@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
       { source: "/maps/:path*", destination: "/:path*", permanent: true },
       // Shortlist used to be called Up next.
       { source: "/up-next", destination: "/shortlist", permanent: true },
+      // Captured used to be called Posts, at /upcoming.
+      { source: "/upcoming", destination: "/captured", permanent: true },
     ];
   },
 };

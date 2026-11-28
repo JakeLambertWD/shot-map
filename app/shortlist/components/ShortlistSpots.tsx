@@ -1,7 +1,7 @@
 "use client";
 
 import { TabChips } from "@/app/components/tab-chips/TabChips";
-import { UpcomingPostList } from "@/app/upcoming/components/UpcomingPostList";
+import { UpcomingPostList } from "@/app/captured/components/UpcomingPostList";
 import { CAN_EDIT_SPOTS } from "@/lib/photo-spots";
 import {
   ActionIcon,
@@ -24,7 +24,7 @@ import { AddShortlistSpotsModal } from "./AddShortlistSpotsModal";
 import { isInShortlistTab, SHORTLIST_TABS, type ShortlistTab } from "./Shortlist.constants";
 import { ShortlistSpotCard } from "./ShortlistSpotCard";
 
-// The Shortlist page: spots to shoot in the near future, as cards like the Posts page. Spots are
+// The Shortlist page: spots to shoot in the near future, as cards like the Captured page. Spots are
 // added from here or from a spot's menu, join the top of the list, and can be dragged into the
 // order they'll be shot. The tabs narrow the list to spots shot for a carousel or a reel.
 export function ShortlistSpots() {

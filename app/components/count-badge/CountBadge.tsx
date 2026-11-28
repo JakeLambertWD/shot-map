@@ -4,7 +4,7 @@ type CountBadgeProps = {
   count: number;
 };
 
-// A small amber pill with a count, e.g. how many posts are waiting on the Posts button.
+// A small amber pill with a count, e.g. how many posts are waiting on the Captured button.
 export function CountBadge({ count }: CountBadgeProps) {
   return (
     <Text

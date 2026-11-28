@@ -91,7 +91,7 @@ export function PhotoSpotsMap() {
   const spotsQuery = api.spots.list.useQuery();
   const moveSpot = api.spots.move.useMutation();
   const mapStyle = useMapStyle();
-  // Posts waiting to go out, counted on the Posts button.
+  // Posts waiting to go out, counted on the Captured button.
   const upcomingCount = api.upcomingPosts.list.useQuery().data?.length ?? 0;
 
   const [viewport, setViewport] = useState<Viewport | null>(null);
@@ -610,7 +610,7 @@ export function PhotoSpotsMap() {
               {/* Content captured and waiting to be posted. */}
               <Button
                 component={Link}
-                href="/upcoming"
+                href="/captured"
                 h="auto"
                 px="sm"
                 radius="sm"
@@ -626,7 +626,7 @@ export function PhotoSpotsMap() {
                   section: { marginInlineStart: 8 },
                 }}
               >
-                Posts
+                Captured
               </Button>
               {CAN_EDIT_SPOTS && (
                 <Tooltip label="Add spot">

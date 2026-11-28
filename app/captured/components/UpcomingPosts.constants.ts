@@ -5,7 +5,7 @@ export const UPCOMING_KIND_OPTIONS: { value: UpcomingPostKind; label: string }[]
   { value: "reel", label: "Reel" },
 ];
 
-// The tabs at the top of the Upcoming page. Single photo posts sit under Carousels.
+// The tabs at the top of the Captured page. Single photo posts sit under Carousels.
 export type UpcomingTabId = "carousel" | "reel";
 
 export const UPCOMING_TABS = [
