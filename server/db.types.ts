@@ -90,6 +90,7 @@ export interface PhotoSpotReel {
   id: Generated<string>;
   instagram_url: string | null;
   kind: Generated<string>;
+  needs_filmer: Generated<boolean>;
   position: Generated<number>;
   ready: Generated<boolean>;
   spot_id: string;

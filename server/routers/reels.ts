@@ -25,8 +25,8 @@ const reelSchema = z.object({
   instagramUrl: z.string().nullable(),
   // The Instagram creator the idea came from, e.g. "@someone".
   creator: z.string().nullable(),
-  // Planned and ready to shoot.
-  ready: z.boolean(),
+  // Needs someone else to film it, because I'm in the shot.
+  needsFilmer: z.boolean(),
   position: z.number(),
   clips: z.array(reelClipSchema),
 });
@@ -40,6 +40,8 @@ const reelSpotSchema = z.object({
   longitude: z.number(),
   coverImageUrl: z.string().nullable(),
   reelCount: z.number(),
+  // How many of its reels need someone else to film them.
+  needsFilmerCount: z.number(),
   kinds: z.array(z.object({ kind: z.enum(REEL_KINDS), count: z.number() })),
 });
 
@@ -96,7 +98,7 @@ export const reelsRouter = router({
             "hooks",
             "instagram_url as instagramUrl",
             "creator",
-            "ready",
+            "needs_filmer as needsFilmer",
             "position",
           ])
           .where("spot_id", "=", input.spotId)
@@ -133,7 +135,7 @@ export const reelsRouter = router({
     }),
 
   // Every spot with reel ideas, for the Reels page, in its saved order (spots not placed yet
-  // first, newest first), with how many reels of each type it has. Trial Reels aren't counted,
+  // first, newest first), with how many reels of each type it has and how many need a filmer. Trial Reels aren't counted,
   // as on the map's Reels filter.
   spots: publicProcedure.query(async () => {
     const db = getDb();
@@ -174,6 +176,9 @@ export const reelsRouter = router({
           "spot_id as spotId",
           "kind",
           eb.cast<number>(eb.fn.countAll(), "integer").as("count"),
+          eb
+            .cast<number>(eb.fn.countAll().filterWhere("needs_filmer", "=", true), "integer")
+            .as("needsFilmerCount"),
         ])
         .where("kind", "!=", "pov")
         .groupBy(["spot_id", "kind"])
@@ -181,10 +186,14 @@ export const reelsRouter = router({
     ]);
 
     const spots = spotRows.map((spot) => {
-      const kinds = countRows
-        .filter((row) => row.spotId === spot.id)
-        .map(({ kind, count }) => ({ kind, count }));
-      return { ...spot, kinds, reelCount: kinds.reduce((total, { count }) => total + count, 0) };
+      const rows = countRows.filter((row) => row.spotId === spot.id);
+      const kinds = rows.map(({ kind, count }) => ({ kind, count }));
+      return {
+        ...spot,
+        kinds,
+        reelCount: kinds.reduce((total, { count }) => total + count, 0),
+        needsFilmerCount: rows.reduce((total, row) => total + row.needsFilmerCount, 0),
+      };
     });
 
     return z.array(reelSpotSchema).parse(spots);
@@ -211,6 +220,7 @@ export const reelsRouter = router({
         kind: z.enum(REEL_KINDS).default("bts"),
         title: titleSchema,
         creator: creatorSchema.optional(),
+        needsFilmer: z.boolean().default(false),
         // Alternative hooks and clips can be added along with the reel.
         hooks: z.array(hookSchema).max(MAX_REEL_HOOKS).default([]),
         clips: z.array(clipDetailsSchema).max(MAX_NEW_REEL_CLIPS).default([]),
@@ -226,7 +236,7 @@ export const reelsRouter = router({
           // New reels go to the end of the list.
           const created = await trx
             .insertInto("photo_spot_reel")
-            .columns(["spot_id", "kind", "title", "creator", "hooks", "position"])
+            .columns(["spot_id", "kind", "title", "creator", "hooks", "needs_filmer", "position"])
             .expression((eb) =>
               eb
                 .selectFrom("photo_spot as spot")
@@ -236,6 +246,7 @@ export const reelsRouter = router({
                   eb.val(input.title).as("title"),
                   eb.val(input.creator ?? null).as("creator"),
                   sql<string[]>`${input.hooks}::text[]`.as("hooks"),
+                  sql<boolean>`${input.needsFilmer}::boolean`.as("needs_filmer"),
                   eb.fn
                     .coalesce(
                       eb
@@ -313,14 +324,14 @@ export const reelsRouter = router({
       if (!updated) notFound("Reel");
     }),
 
-  setReady: publicProcedure
-    .input(z.object({ id: z.uuid(), ready: z.boolean() }))
+  setNeedsFilmer: publicProcedure
+    .input(z.object({ id: z.uuid(), needsFilmer: z.boolean() }))
     .mutation(async ({ input }) => {
       assertCanEdit();
 
       const updated = await getDb()
         .updateTable("photo_spot_reel")
-        .set({ ready: input.ready })
+        .set({ needs_filmer: input.needsFilmer })
         .where("id", "=", input.id)
         .returning("id")
         .executeTakeFirst();

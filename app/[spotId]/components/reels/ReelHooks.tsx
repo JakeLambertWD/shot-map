@@ -83,10 +83,6 @@ export function ReelHooks({ spotId, reel }: ReelHooksProps) {
 
   return (
     <Stack gap={6} pb="sm">
-      <Text ff="monospace" fz="xs" c="teal.1" tt="uppercase" lts="0.08em">
-        Other hooks · {reel.hooks.length}
-      </Text>
-
       {reel.hooks.length > 0 && (
         <Stack gap={4} component="ol" m={0} p={0} style={{ listStyle: "none" }}>
           {reel.hooks.map((hook, index) => (
@@ -134,7 +130,7 @@ export function ReelHooks({ spotId, reel }: ReelHooksProps) {
           : reel.hooks.length < MAX_REEL_HOOKS && (
               <Button
                 variant="subtle"
-                color="teal.1"
+                color="amber.5"
                 size="compact-sm"
                 leftSection={<IconPlus size={14} stroke={2.5} />}
                 onClick={() => startEditing("new")}

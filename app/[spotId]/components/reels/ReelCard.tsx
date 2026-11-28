@@ -7,20 +7,19 @@ import {
   ActionIcon,
   Box,
   Button,
-  Checkbox,
   Collapse,
   Group,
   Paper,
   Stack,
+  Switch,
   Text,
   TextInput,
   Title,
   UnstyledButton,
-  useMantineTheme,
 } from "@mantine/core";
-import { IconChevronDown, IconChevronUp, IconPlus } from "@tabler/icons-react";
+import { IconChevronDown, IconChevronUp, IconPlus, IconUsers } from "@tabler/icons-react";
 import { useState } from "react";
-import { formatReelSummary, REEL_CARD_BORDER } from "./Reels.constants";
+import { REEL_CARD_BORDER } from "./Reels.constants";
 import { InstagramInspoButton } from "./InstagramInspoButton";
 import { InstagramLinkSheet } from "./InstagramLinkSheet";
 import { ReelClipEditor, type ReelClipDraft } from "./ReelClipEditor";
@@ -42,7 +41,6 @@ type ClipEditing = string | "new" | null;
 
 export function ReelCard({ spotId, reel, expanded, onToggle, showType }: ReelCardProps) {
   const utils = api.useUtils();
-  const theme = useMantineTheme();
   const [clipEditing, setClipEditing] = useState<ClipEditing>(null);
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
   // The creator being edited, without its @; null when it isn't being edited.
@@ -65,19 +63,44 @@ export function ReelCard({ spotId, reel, expanded, onToggle, showType }: ReelCar
   const setCreator = api.reels.setCreator.useMutation({
     onSuccess: async () => (await refresh(), setCreatorDraft(null)),
   });
-  const setReady = api.reels.setReady.useMutation({ onSuccess: refresh });
   const setKind = api.reels.setKind.useMutation({ onSuccess: refresh });
   const setInstagramUrl = api.reels.setInstagramUrl.useMutation({ onSuccess: refresh });
+  const setNeedsFilmer = api.reels.setNeedsFilmer.useMutation({ onSuccess: refresh });
 
-  // "@someone · 2 more hooks · 7 clips · ~21s", leaving out a missing creator or hooks.
+  // Shows the new setting straight away while it saves.
+  const needsFilmer = setNeedsFilmer.isPending
+    ? setNeedsFilmer.variables.needsFilmer
+    : reel.needsFilmer;
+
+  // "@someone · 2 more hooks", leaving out what doesn't apply.
   const hookCount = reel.hooks.length;
   const summary = [
     reel.creator,
     hookCount > 0 && `${hookCount} more ${hookCount === 1 ? "hook" : "hooks"}`,
-    formatReelSummary(reel.clips),
   ]
     .filter(Boolean)
     .join(" · ");
+
+  // Under the name: a people icon when it needs a filmer, then the summary.
+  const summaryLine = (needsFilmer || summary) && (
+    <Group gap={6} wrap="nowrap" miw={0}>
+      {needsFilmer && (
+        <IconUsers
+          size={14}
+          stroke={2.5}
+          color="var(--mantine-color-amber-5)"
+          aria-label="Needs filmer"
+          role="img"
+          style={{ flexShrink: 0 }}
+        />
+      )}
+      {summary && (
+        <Text fz="xs" c="teal.1" truncate>
+          {summary}
+        </Text>
+      )}
+    </Group>
+  );
 
   const isSavingClip = addClip.isPending || updateClip.isPending || deleteClip.isPending;
   const clipError =
@@ -105,29 +128,9 @@ export function ReelCard({ spotId, reel, expanded, onToggle, showType }: ReelCar
     if (window.confirm(`Delete “${reel.title}” and its clips?`)) deleteReel.mutate({ id: reel.id });
   }
 
-  // Shows the new tick straight away while it saves.
-  const isReady = setReady.isPending ? setReady.variables.ready : reel.ready;
-  const readyColor = theme.other!.colors.teal;
-
   return (
-    <Paper
-      bg="teal.6"
-      radius="md"
-      style={{ border: isReady ? `1px solid ${readyColor}` : REEL_CARD_BORDER }}
-    >
+    <Paper bg="teal.6" radius="md" style={{ border: REEL_CARD_BORDER }}>
       <Group gap="xs" wrap="nowrap" align="flex-start" p="sm" pr="xs">
-        <Checkbox
-          aria-label={`${reel.title}: ready to shoot`}
-          title="Ready to shoot"
-          checked={isReady}
-          onChange={(event) => setReady.mutate({ id: reel.id, ready: event.currentTarget.checked })}
-          disabled={!CAN_EDIT_SPOTS}
-          color={readyColor}
-          size="md"
-          radius="sm"
-          mt={2}
-          style={{ flexShrink: 0 }}
-        />
         {titleDraft !== null ? (
           <TextInput
             flex={1}
@@ -150,11 +153,7 @@ export function ReelCard({ spotId, reel, expanded, onToggle, showType }: ReelCar
                 <Title order={3} fz={expanded ? 16 : 15} lh={1.3} c="teal.0">
                   {reel.title}
                 </Title>
-                {!showType && (
-                  <Text fz="xs" c="teal.1">
-                    {summary}
-                  </Text>
-                )}
+                {!showType && summaryLine}
               </Stack>
             </UnstyledButton>
             {/* The pill is its own button, so it sits outside the expand/collapse button. */}
@@ -165,9 +164,7 @@ export function ReelCard({ spotId, reel, expanded, onToggle, showType }: ReelCar
                   isSaving={setKind.isPending}
                   onChange={(kind) => setKind.mutate({ id: reel.id, kind })}
                 />
-                <Text fz="xs" c="teal.1" truncate>
-                  {summary}
-                </Text>
+                {summaryLine}
               </Group>
             )}
           </Stack>
@@ -265,6 +262,21 @@ export function ReelCard({ spotId, reel, expanded, onToggle, showType }: ReelCar
               spellCheck={false}
               maxLength={60}
               autoFocus
+            />
+          )}
+
+          {CAN_EDIT_SPOTS && (
+            <Switch
+              mt="sm"
+              label="Needs filmer"
+              checked={needsFilmer}
+              onChange={(event) =>
+                setNeedsFilmer.mutate({ id: reel.id, needsFilmer: event.currentTarget.checked })
+              }
+              disabled={setNeedsFilmer.isPending}
+              error={setNeedsFilmer.error?.message}
+              color="amber"
+              size="md"
             />
           )}
 

@@ -10,6 +10,7 @@ import {
   Input,
   Paper,
   Stack,
+  Switch,
   Text,
   TextInput,
 } from "@mantine/core";
@@ -38,8 +39,8 @@ type DraftClip = ReelClipDraft & { key: number };
 // Which clip is being written: a draft clip's key, "new" for the add form, or none.
 type ClipEditing = number | "new" | null;
 
-// Adds a reel idea with its type, creator, other hooks and clips all at once. Blank hooks
-// aren't saved.
+// Adds a reel idea with its type, creator, whether it needs someone to film, other hooks and
+// clips all at once. Blank hooks aren't saved.
 export function NewReelForm({
   spotId,
   initialKind,
@@ -53,6 +54,7 @@ export function NewReelForm({
   const [kind, setKind] = useState<ReelKind>(initialKind);
   // The Instagram creator, without its @.
   const [creator, setCreator] = useState("");
+  const [needsFilmer, setNeedsFilmer] = useState(false);
   const [hooks, setHooks] = useState<DraftHook[]>([]);
   const [clips, setClips] = useState<DraftClip[]>([]);
   const [clipEditing, setClipEditing] = useState<ClipEditing>(null);
@@ -92,6 +94,7 @@ export function NewReelForm({
       kind,
       title,
       creator,
+      needsFilmer,
       hooks: hooks.map((hook) => hook.text.trim()).filter(Boolean),
       clips: clips.map(({ description, onScreenText, howToFilm, durationSeconds }) => ({
         description,
@@ -142,6 +145,14 @@ export function NewReelForm({
             maxLength={60}
           />
 
+          <Switch
+            label="Needs filmer"
+            checked={needsFilmer}
+            onChange={(event) => setNeedsFilmer(event.currentTarget.checked)}
+            color="amber"
+            size="md"
+          />
+
           <Stack gap={6}>
             <Text ff="monospace" fz="xs" c="teal.1" tt="uppercase" lts="0.08em">
               Other hooks · {hooks.filter((hook) => hook.text.trim()).length}
@@ -184,7 +195,7 @@ export function NewReelForm({
             {hooks.length < MAX_REEL_HOOKS && (
               <Button
                 variant="subtle"
-                color="teal.1"
+                color="amber.5"
                 size="compact-sm"
                 leftSection={<IconPlus size={14} stroke={2.5} />}
                 onClick={addHook}
