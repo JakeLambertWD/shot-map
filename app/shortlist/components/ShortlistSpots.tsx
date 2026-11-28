@@ -176,6 +176,11 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
                   </Center>
                 ) : (
                   <Box px="md" pt={4}>
+                    {list === "today" && (
+                      <Text fz="sm" c="teal.1" pb="sm">
+                        {tabSpots.filter((spot) => spot.shot).length} of {tabSpots.length} shot
+                      </Text>
+                    )}
                     <UpcomingPostList
                       posts={tabSpots}
                       // Only the full list can be reordered, so a narrowed list never saves a
@@ -191,6 +196,11 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
                           onContentChange={(content) => shortlist.saveContent(spot.id, content)}
                           onRemove={() => remove(spot.id)}
                           isRemoving={shortlist.removingSpotId === spot.id}
+                          onShotChange={
+                            list === "today"
+                              ? (shot) => shortlist.saveShot(spot.id, shot)
+                              : undefined
+                          }
                           today={
                             list === "shortlist" && today.list.isSuccess
                               ? {

@@ -118,6 +118,7 @@ export interface PhotoSpotUpNext {
   created_at: Generated<Timestamp>;
   list: Generated<string>;
   position: Generated<number>;
+  shot: Generated<boolean>;
   spot_id: string;
 }
 

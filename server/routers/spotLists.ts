@@ -17,6 +17,8 @@ const listSpotSchema = z.object({
   coverImageUrl: z.string().nullable(),
   // What the spot is being shot for: a reel, a carousel, or both.
   content: z.enum(SHORTLIST_CONTENT),
+  // Ticked off as shot, on Today.
+  shot: z.boolean(),
   // How many reel ideas of each type it has. Trial Reels aren't counted, as on the Reels page.
   reelKinds: z.array(z.object({ kind: z.enum(REEL_KINDS), count: z.number() })),
 });
@@ -43,6 +45,7 @@ export const spotListsRouter = router({
         "s.gear",
         "s.tags",
         "u.content",
+        "u.shot",
         // The spot's first Showcase photo, as on the map.
         eb
           .selectFrom("photo_spot_image")
@@ -144,6 +147,18 @@ export const spotListsRouter = router({
       await getDb()
         .updateTable("photo_spot_up_next")
         .set({ content: input.content })
+        .where("spot_id", "=", input.spotId)
+        .where("list", "=", input.list)
+        .execute();
+    }),
+
+  setShot: publicProcedure
+    .input(spotInput.extend({ shot: z.boolean() }))
+    .mutation(async ({ input }) => {
+      assertCanEdit();
+      await getDb()
+        .updateTable("photo_spot_up_next")
+        .set({ shot: input.shot })
         .where("spot_id", "=", input.spotId)
         .where("list", "=", input.list)
         .execute();

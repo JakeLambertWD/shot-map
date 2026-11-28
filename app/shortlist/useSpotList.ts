@@ -13,6 +13,7 @@ export function useSpotList(list: SpotListId) {
   const remove = api.spotLists.remove.useMutation({ onSuccess: refresh });
   const reorder = api.spotLists.reorder.useMutation();
   const setContent = api.spotLists.setContent.useMutation();
+  const setShot = api.spotLists.setShot.useMutation();
 
   const spots = query.data ?? [];
 
@@ -34,6 +35,14 @@ export function useSpotList(list: SpotListId) {
     setContent.mutate({ list, spotId, content }, { onError: refresh });
   }
 
+  // Shows the tick straight away, then saves it. On failure, reloads the list.
+  function saveShot(spotId: string, shot: boolean) {
+    utils.spotLists.list.setData({ list }, (current) =>
+      current?.map((spot) => (spot.id === spotId ? { ...spot, shot } : spot)),
+    );
+    setShot.mutate({ list, spotId, shot }, { onError: refresh });
+  }
+
   return {
     list: query,
     spots,
@@ -42,6 +51,7 @@ export function useSpotList(list: SpotListId) {
     remove: (spotId: string) => remove.mutateAsync({ list, spotId }),
     saveOrder,
     saveContent,
+    saveShot,
     removingSpotId: remove.isPending ? remove.variables.spotId : null,
   };
 }

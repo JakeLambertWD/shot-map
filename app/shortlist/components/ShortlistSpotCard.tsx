@@ -11,7 +11,17 @@ import { ReelKindPill } from "@/app/reels/components/ReelKindPill";
 import { sortKindCounts } from "@/app/reels/components/ReelSpots.constants";
 import { CAN_EDIT_SPOTS, type ShortlistContent, type SpotListId } from "@/lib/photo-spots";
 import type { ListSpot } from "@/server/routers/spotLists";
-import { ActionIcon, Center, Group, Image, Menu, Paper, Stack, Text } from "@mantine/core";
+import {
+  ActionIcon,
+  Center,
+  Checkbox,
+  Group,
+  Image,
+  Menu,
+  Paper,
+  Stack,
+  Text,
+} from "@mantine/core";
 import { IconCalendarEvent, IconDots, IconPhoto, IconTrash } from "@tabler/icons-react";
 import Link from "next/link";
 import { SPOT_LIST_PAGES } from "../SpotLists.constants";
@@ -35,6 +45,8 @@ type ShortlistSpotCardProps = {
   isRemoving: boolean;
   // On the Shortlist: whether the spot is also on Today, and adding or removing it there.
   today?: { isOnToday: boolean; onToggle: () => void; isSaving: boolean };
+  // On Today: ticks the spot off as shot. Shot spots fade, so what's left stands out.
+  onShotChange?: (shot: boolean) => void;
 };
 
 // A spot on a list as a card, like a post on the Captured page: its cover photo, then its name,
@@ -49,7 +61,11 @@ export function ShortlistSpotCard({
   onRemove,
   isRemoving,
   today,
+  onShotChange,
 }: ShortlistSpotCardProps) {
+  const isShot = Boolean(onShotChange) && spot.shot;
+  const fade = isShot ? 0.5 : 1;
+
   // The spot's reel types, when it's being shot for a reel.
   const reelKinds = spot.content === "carousel" ? [] : sortKindCounts(spot.reelKinds);
 
@@ -63,10 +79,25 @@ export function ShortlistSpotCard({
       style={{ border: REEL_CARD_BORDER }}
     >
       <Group gap="sm" wrap="nowrap" align="flex-start">
+        {onShotChange && (
+          <Checkbox
+            className={classes.raised}
+            aria-label={`${spot.title}: shot`}
+            checked={spot.shot}
+            onChange={(event) => onShotChange(event.currentTarget.checked)}
+            disabled={!CAN_EDIT_SPOTS}
+            color="amber"
+            iconColor="var(--mantine-color-teal-9)"
+            size="lg"
+            radius="sm"
+            style={{ alignSelf: "center", flex: "none" }}
+          />
+        )}
         {spot.coverImageUrl ? (
           <Image
             src={spot.coverImageUrl}
             alt=""
+            opacity={fade}
             w={PHOTO_WIDTH}
             h={PHOTO_HEIGHT}
             radius={6}
@@ -79,6 +110,7 @@ export function ShortlistSpotCard({
             h={PHOTO_HEIGHT}
             bg="teal.5"
             aria-hidden
+            opacity={fade}
             style={{ borderRadius: 6, flex: "none" }}
           >
             <IconPhoto size={24} color="var(--mantine-color-teal-2)" />
@@ -90,6 +122,7 @@ export function ShortlistSpotCard({
           gap={4}
           flex={1}
           miw={0}
+          opacity={fade}
           pr={`calc(${UPCOMING_POST_NUMBER_GUTTER}px - var(--mantine-spacing-sm))`}
         >
           <Text
@@ -102,7 +135,7 @@ export function ShortlistSpotCard({
             fw={600}
             lh={1.3}
             c="teal.0"
-            td="none"
+            td={isShot ? "line-through" : "none"}
             lineClamp={2}
           >
             {spot.title}
