@@ -8,11 +8,12 @@ import {
   UpcomingPostNumber,
   type UpcomingPostDragHandle,
 } from "@/app/captured/components/UpcomingPostNumber";
-import { CAN_EDIT_SPOTS, type ShortlistContent } from "@/lib/photo-spots";
-import type { ShortlistSpot } from "@/server/routers/shortlist";
+import { CAN_EDIT_SPOTS, type ShortlistContent, type SpotListId } from "@/lib/photo-spots";
+import type { ListSpot } from "@/server/routers/spotLists";
 import { ActionIcon, Center, Group, Image, Menu, Paper, Stack, Text } from "@mantine/core";
-import { IconDots, IconPhoto, IconTrash } from "@tabler/icons-react";
+import { IconCalendarEvent, IconDots, IconPhoto, IconTrash } from "@tabler/icons-react";
 import Link from "next/link";
+import { SPOT_LIST_PAGES } from "../SpotLists.constants";
 import { getSpotChips } from "./Shortlist.constants";
 import { ShortlistContentMenu } from "./ShortlistContentMenu";
 import classes from "./ShortlistSpots.module.css";
@@ -21,7 +22,9 @@ const PHOTO_WIDTH = 88;
 const PHOTO_HEIGHT = 110;
 
 type ShortlistSpotCardProps = {
-  spot: ShortlistSpot;
+  // The list the card is on, for its back link and Remove wording.
+  list: SpotListId;
+  spot: ListSpot;
   // Its place in the list.
   number: number;
   // Given, the number is a handle for dragging the spot into a new place.
@@ -29,17 +32,21 @@ type ShortlistSpotCardProps = {
   onContentChange: (content: ShortlistContent) => void;
   onRemove: () => void;
   isRemoving: boolean;
+  // On the Shortlist: whether the spot is also on Today, and adding or removing it there.
+  today?: { isOnToday: boolean; onToggle: () => void; isSaving: boolean };
 };
 
-// A Shortlist spot as a card, like a post on the Captured page: its cover photo, then its name,
+// A spot on a list as a card, like a post on the Captured page: its cover photo, then its name,
 // postcode, what it's being shot for and the conditions it suits. Tapping the card opens the spot.
 export function ShortlistSpotCard({
+  list,
   spot,
   number,
   dragHandle,
   onContentChange,
   onRemove,
   isRemoving,
+  today,
 }: ShortlistSpotCardProps) {
   return (
     <Paper
@@ -82,7 +89,7 @@ export function ShortlistSpotCard({
         >
           <Text
             renderRoot={(props) => (
-              <Link href={getSpotTabHref(spot.id, "showcase", "shortlist")} {...props} />
+              <Link href={getSpotTabHref(spot.id, "showcase", list)} {...props} />
             )}
             className={classes.titleLink}
             ff="heading"
@@ -137,19 +144,33 @@ export function ShortlistSpotCard({
               pos="absolute"
               top={4}
               right={4}
-              loading={isRemoving}
+              loading={isRemoving || today?.isSaving}
             >
               <IconDots size={20} />
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
+            {today && (
+              <Menu.Item
+                mih={44}
+                leftSection={
+                  <IconCalendarEvent
+                    size={16}
+                    color={today.isOnToday ? undefined : "var(--mantine-color-amber-5)"}
+                  />
+                }
+                onClick={today.onToggle}
+              >
+                {today.isOnToday ? "Remove from Today" : "Add to Today"}
+              </Menu.Item>
+            )}
             <Menu.Item
               color="red"
               mih={44}
               leftSection={<IconTrash size={16} />}
               onClick={onRemove}
             >
-              Remove from Shortlist
+              Remove from {SPOT_LIST_PAGES[list].label}
             </Menu.Item>
           </Menu.Dropdown>
         </Menu>

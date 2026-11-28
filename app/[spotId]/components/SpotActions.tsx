@@ -1,12 +1,16 @@
 "use client";
 
-import { CAN_EDIT_SPOTS, type ShortlistContent } from "@/lib/photo-spots";
+import {
+  CAN_EDIT_SPOTS,
+  SPOT_LISTS,
+  type ShortlistContent,
+  type SpotListId,
+} from "@/lib/photo-spots";
 import type { SpotDetail } from "@/server/routers/spots";
 import { ActionIcon, Button, Group, Menu, Paper, Text, useMantineTheme } from "@mantine/core";
 import {
   IconArrowsMove,
   IconDots,
-  IconListNumbers,
   IconNavigation,
   IconPencil,
   IconTrash,
@@ -14,7 +18,8 @@ import {
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ShortlistContentModal } from "@/app/shortlist/components/ShortlistContentModal";
-import { useShortlist } from "@/app/shortlist/useShortlist";
+import { SPOT_LIST_PAGES } from "@/app/shortlist/SpotLists.constants";
+import { useSpotList } from "@/app/shortlist/useSpotList";
 import { DeleteSpotModal } from "./DeleteSpotButton";
 import { EditSpotModal } from "./EditSpotButton";
 import { getDirectionsUrl } from "./SpotDetail.constants";
@@ -23,15 +28,18 @@ type SpotActionsProps = {
   spot: SpotDetail;
 };
 
-// The spot's menu, behind the ⋯ button in the header: Shortlist, directions, edit,
+// The spot's menu, behind the ⋯ button in the header: Today, Shortlist, directions, edit,
 // move and delete. The content tabs are the chips under the spot name.
 export function SpotActions({ spot }: SpotActionsProps) {
   const theme = useMantineTheme();
   const [isEditing, setIsEditing] = useState(false);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
-  const [isChoosingShortlistContent, setIsChoosingShortlistContent] = useState(false);
-  const shortlist = useShortlist();
-  const isShortlisted = shortlist.has(spot.id);
+  // The list the spot is being added to, while its content is chosen.
+  const [addingTo, setAddingTo] = useState<SpotListId | null>(null);
+  const lists: Record<SpotListId, ReturnType<typeof useSpotList>> = {
+    today: useSpotList("today"),
+    shortlist: useSpotList("shortlist"),
+  };
   // A message after adding or removing the spot, with a link to the list it changed.
   const [toast, setToast] = useState<{ message: string; href: string } | null>(null);
 
@@ -43,31 +51,31 @@ export function SpotActions({ spot }: SpotActionsProps) {
   }, [toast]);
 
   // Adding asks what the spot is being shot for first; removing happens straight away.
-  async function toggleShortlist() {
-    if (!isShortlisted) {
-      setIsChoosingShortlistContent(true);
+  async function toggleList(list: SpotListId) {
+    const { label, href } = SPOT_LIST_PAGES[list];
+    if (!lists[list].has(spot.id)) {
+      setAddingTo(list);
       return;
     }
     try {
-      await shortlist.remove(spot.id);
-      setToast({ message: "Removed from Shortlist", href: "/shortlist" });
+      await lists[list].remove(spot.id);
+      setToast({ message: `Removed from ${label}`, href });
     } catch (error) {
       setToast({
-        message: error instanceof Error ? error.message : "Couldn't update Shortlist",
-        href: "/shortlist",
+        message: error instanceof Error ? error.message : `Couldn't update ${label}`,
+        href,
       });
     }
   }
 
   // Errors stay in the modal, which shows them under the options.
-  async function addToShortlist(content: ShortlistContent) {
-    await shortlist.add(spot.id, content);
-    setIsChoosingShortlistContent(false);
-    const count = shortlist.spots.length + 1;
-    setToast({
-      message: `Added to Shortlist · ${count} ${count === 1 ? "spot" : "spots"}`,
-      href: "/shortlist",
-    });
+  async function addToList(content: ShortlistContent) {
+    if (!addingTo) return;
+    const { label, href } = SPOT_LIST_PAGES[addingTo];
+    await lists[addingTo].add(spot.id, content);
+    const count = lists[addingTo].spots.length + 1;
+    setAddingTo(null);
+    setToast({ message: `Added to ${label} · ${count} ${count === 1 ? "spot" : "spots"}`, href });
   }
 
   return (
@@ -89,19 +97,26 @@ export function SpotActions({ spot }: SpotActionsProps) {
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown>
-          {CAN_EDIT_SPOTS && shortlist.list.isSuccess && (
-            <Menu.Item
-              leftSection={
-                <IconListNumbers
-                  size={20}
-                  color={isShortlisted ? undefined : "var(--mantine-color-amber-5)"}
-                />
-              }
-              onClick={toggleShortlist}
-            >
-              {isShortlisted ? "Remove from Shortlist" : "Add to Shortlist"}
-            </Menu.Item>
-          )}
+          {CAN_EDIT_SPOTS &&
+            SPOT_LISTS.map((list) => {
+              if (!lists[list].list.isSuccess) return null;
+              const { label, icon: ListIcon } = SPOT_LIST_PAGES[list];
+              const isOnList = lists[list].has(spot.id);
+              return (
+                <Menu.Item
+                  key={list}
+                  leftSection={
+                    <ListIcon
+                      size={20}
+                      color={isOnList ? undefined : "var(--mantine-color-amber-5)"}
+                    />
+                  }
+                  onClick={() => toggleList(list)}
+                >
+                  {isOnList ? `Remove from ${label}` : `Add to ${label}`}
+                </Menu.Item>
+              );
+            })}
           <Menu.Item
             component="a"
             href={getDirectionsUrl(spot.latitude, spot.longitude)}
@@ -166,10 +181,11 @@ export function SpotActions({ spot }: SpotActionsProps) {
       {CAN_EDIT_SPOTS && (
         <>
           <ShortlistContentModal
-            opened={isChoosingShortlistContent}
-            onClose={() => setIsChoosingShortlistContent(false)}
+            listLabel={addingTo ? SPOT_LIST_PAGES[addingTo].label : ""}
+            opened={addingTo !== null}
+            onClose={() => setAddingTo(null)}
             spotTitle={spot.title}
-            onPick={addToShortlist}
+            onPick={addToList}
           />
           <EditSpotModal spot={spot} opened={isEditing} onClose={() => setIsEditing(false)} />
           <DeleteSpotModal

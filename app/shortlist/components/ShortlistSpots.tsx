@@ -2,7 +2,7 @@
 
 import { TabChips } from "@/app/components/tab-chips/TabChips";
 import { UpcomingPostList } from "@/app/captured/components/UpcomingPostList";
-import { CAN_EDIT_SPOTS } from "@/lib/photo-spots";
+import { CAN_EDIT_SPOTS, type ShortlistContent, type SpotListId } from "@/lib/photo-spots";
 import {
   ActionIcon,
   Box,
@@ -16,34 +16,73 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { IconChevronLeft, IconListNumbers, IconPlus } from "@tabler/icons-react";
+import { IconChevronLeft, IconPlus } from "@tabler/icons-react";
 import Link from "next/link";
 import { useState } from "react";
-import { useShortlist } from "../useShortlist";
+import { SPOT_LIST_PAGES } from "../SpotLists.constants";
+import { useSpotList } from "../useSpotList";
 import { AddShortlistSpotsModal } from "./AddShortlistSpotsModal";
+import { ShortlistContentModal } from "./ShortlistContentModal";
 import { isInShortlistTab, SHORTLIST_TABS, type ShortlistTab } from "./Shortlist.constants";
 import { ShortlistSpotCard } from "./ShortlistSpotCard";
 
-// The Shortlist page: spots to shoot in the near future, as cards like the Captured page. Spots are
-// added from here or from a spot's menu, join the top of the list, and can be dragged into the
-// order they'll be shot. The tabs narrow the list to spots shot for a carousel or a reel.
-export function ShortlistSpots() {
-  const shortlist = useShortlist();
+type ShortlistSpotsProps = {
+  list: SpotListId;
+};
+
+// A spot list's page (Today or the Shortlist): spots to shoot, as cards like the Captured page.
+// Spots are added from here or from a spot's menu, join the top of the list, and can be dragged
+// into the order they'll be shot. The tabs narrow the list to spots shot for a carousel or a reel.
+export function ShortlistSpots({ list }: ShortlistSpotsProps) {
+  const page = SPOT_LIST_PAGES[list];
+  const EmptyIcon = page.icon;
+  const shortlist = useSpotList(list);
+  // The Shortlist's cards can add their spot straight to Today.
+  const today = useSpotList("today");
+  const [savingTodaySpotId, setSavingTodaySpotId] = useState<string | null>(null);
+  // The spot being added to Today, while what it's shot for there is chosen.
+  const [addingToToday, setAddingToToday] = useState<{ id: string; title: string } | null>(null);
   const { isPending, isError, error } = shortlist.list;
   const { spots } = shortlist;
   const [activeTab, setActiveTab] = useState<ShortlistTab>("all");
   const [isAdding, setIsAdding] = useState(false);
-  const [removeError, setRemoveError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   async function remove(spotId: string) {
-    setRemoveError(null);
+    setActionError(null);
     try {
       await shortlist.remove(spotId);
     } catch (removeFailure) {
-      setRemoveError(
+      setActionError(
         removeFailure instanceof Error ? removeFailure.message : "Couldn't remove that spot.",
       );
     }
+  }
+
+  // Adding to Today asks what the spot is being shot for first; removing happens straight away.
+  async function toggleToday(spot: (typeof spots)[number]) {
+    setActionError(null);
+    if (!today.has(spot.id)) {
+      setAddingToToday({ id: spot.id, title: spot.title });
+      return;
+    }
+    setSavingTodaySpotId(spot.id);
+    try {
+      await today.remove(spot.id);
+    } catch (todayFailure) {
+      setActionError(
+        todayFailure instanceof Error ? todayFailure.message : "Couldn't update Today.",
+      );
+    } finally {
+      setSavingTodaySpotId(null);
+    }
+  }
+
+  // Errors stay in the modal, which shows them under the options.
+  async function addToToday(content: ShortlistContent) {
+    if (!addingToToday) return;
+    await today.add(addingToToday.id, content);
+    setAddingToToday(null);
   }
 
   const tabs = SHORTLIST_TABS.map((tab) => ({
@@ -65,11 +104,11 @@ export function ShortlistSpots() {
           <IconChevronLeft size={24} />
         </ActionIcon>
         <Title order={1} fz="lg" c="teal.0">
-          Shortlist
+          {page.label}
         </Title>
         {CAN_EDIT_SPOTS ? (
           <ActionIcon
-            aria-label="Add spots to Shortlist"
+            aria-label={`Add spots to ${page.label}`}
             onClick={() => setIsAdding(true)}
             size={44}
             variant="transparent"
@@ -93,12 +132,12 @@ export function ShortlistSpots() {
         </Text>
       ) : spots.length === 0 ? (
         <Stack mih="60vh" align="center" justify="center" gap="sm" px="xl" ta="center">
-          <IconListNumbers size={40} stroke={1.5} color="var(--mantine-color-teal-2)" />
+          <EmptyIcon size={40} stroke={1.5} color="var(--mantine-color-teal-2)" />
           <Text fw={700} c="teal.0">
-            Nothing on the Shortlist yet
+            {page.emptyTitle}
           </Text>
           <Text fz="sm" c="teal.1">
-            Add the spots you want to shoot soon, then drag them into order.
+            {page.emptyText}
           </Text>
           {CAN_EDIT_SPOTS && (
             <Button
@@ -121,9 +160,9 @@ export function ShortlistSpots() {
         >
           <TabChips tabs={tabs} value={activeTab} ariaLabel="Show spots for" />
 
-          {removeError && (
+          {actionError && (
             <Text fz="sm" c="red.5" px="md" pb="sm" role="alert">
-              {removeError}
+              {actionError}
             </Text>
           )}
 
@@ -133,7 +172,7 @@ export function ShortlistSpots() {
               <Tabs.Panel key={tab.id} value={tab.id}>
                 {tabSpots.length === 0 ? (
                   <Center px="lg" pt="xl" fz="sm" c="teal.1" ta="center">
-                    No {tab.label.toLowerCase()} on the Shortlist yet
+                    No {tab.label.toLowerCase()} on {page.label} yet
                   </Center>
                 ) : (
                   <Box px="md" pt={4}>
@@ -145,12 +184,22 @@ export function ShortlistSpots() {
                       onReorder={shortlist.saveOrder}
                       renderPost={(spot, number, dragHandle) => (
                         <ShortlistSpotCard
+                          list={list}
                           spot={spot}
                           number={number}
                           dragHandle={dragHandle}
                           onContentChange={(content) => shortlist.saveContent(spot.id, content)}
                           onRemove={() => remove(spot.id)}
                           isRemoving={shortlist.removingSpotId === spot.id}
+                          today={
+                            list === "shortlist" && today.list.isSuccess
+                              ? {
+                                  isOnToday: today.has(spot.id),
+                                  onToggle: () => toggleToday(spot),
+                                  isSaving: savingTodaySpotId === spot.id,
+                                }
+                              : undefined
+                          }
                         />
                       )}
                     />
@@ -164,12 +213,23 @@ export function ShortlistSpots() {
 
       {CAN_EDIT_SPOTS && (
         <AddShortlistSpotsModal
+          listLabel={page.label}
           opened={isAdding}
           onClose={() => setIsAdding(false)}
           shortlistSpotIds={spots.map((spot) => spot.id)}
           onAdd={async (spotId, content) => {
             await shortlist.add(spotId, content);
           }}
+        />
+      )}
+
+      {CAN_EDIT_SPOTS && list === "shortlist" && (
+        <ShortlistContentModal
+          listLabel={SPOT_LIST_PAGES.today.label}
+          opened={addingToToday !== null}
+          onClose={() => setAddingToToday(null)}
+          spotTitle={addingToToday?.title ?? ""}
+          onPick={addToToday}
         />
       )}
     </Container>

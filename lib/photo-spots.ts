@@ -66,7 +66,12 @@ export function getSpotGearOption(gear: SpotGear) {
   return SPOT_GEAR_OPTIONS.find((option) => option.value === gear) ?? SPOT_GEAR_OPTIONS[0];
 }
 
-// What a Shortlist spot is being shot for.
+// The lists spots can be put on to shoot: Today, and the Shortlist for the near future. A spot
+// can be on both.
+export const SPOT_LISTS = ["today", "shortlist"] as const;
+export type SpotListId = (typeof SPOT_LISTS)[number];
+
+// What a spot on a list is being shot for.
 export const SHORTLIST_CONTENT = ["reel", "carousel", "both"] as const;
 export type ShortlistContent = (typeof SHORTLIST_CONTENT)[number];
 

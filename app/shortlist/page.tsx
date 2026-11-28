@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function ShortlistPage() {
   return (
     <Box component="main" display="block" p={0}>
-      <ShortlistSpots />
+      <ShortlistSpots list="shortlist" />
     </Box>
   );
 }

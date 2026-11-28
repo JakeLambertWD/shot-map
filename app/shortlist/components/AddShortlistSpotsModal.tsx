@@ -20,6 +20,8 @@ import { matchesSpotSearch } from "./Shortlist.constants";
 import { ShortlistContentChoice } from "./ShortlistContentChoice";
 
 type AddShortlistSpotsModalProps = {
+  // The list's name, e.g. "Today".
+  listLabel: string;
   opened: boolean;
   onClose: () => void;
   // Spots already on the list, which the picker leaves out.
@@ -27,10 +29,11 @@ type AddShortlistSpotsModalProps = {
   onAdd: (spotId: string, content: ShortlistContent) => Promise<void>;
 };
 
-// Picks spots to add to Shortlist. Tapping a spot asks what it's being shot for (Carousel, Reel or
+// Picks spots to add to a spot list. Tapping a spot asks what it's being shot for (Carousel, Reel or
 // Both), then adds it and goes back to the list, so several can be added in a row; each one leaves
 // the list once it's added.
 export function AddShortlistSpotsModal({
+  listLabel,
   opened,
   onClose,
   shortlistSpotIds,
@@ -56,7 +59,7 @@ export function AddShortlistSpotsModal({
     <Modal
       opened={opened}
       onClose={close}
-      title={choosingSpot ? "What are you shooting?" : "Add to Shortlist"}
+      title={choosingSpot ? "What are you shooting?" : `Add to ${listLabel}`}
       size="lg"
     >
       {choosingSpot ? (
@@ -102,7 +105,7 @@ export function AddShortlistSpotsModal({
             <Center h={120} c="teal.1" fz="sm" ta="center" px="md">
               {search.trim()
                 ? "No spots match that search"
-                : "Every spot is already on the Shortlist"}
+                : `Every spot is already on ${listLabel}`}
             </Center>
           ) : (
             <Stack gap={0} component="ul" m={0} p={0} style={{ listStyle: "none" }}>

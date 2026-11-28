@@ -1,11 +1,11 @@
-import { SPOT_GEAR, SHORTLIST_CONTENT } from "@/lib/photo-spots";
+import { SHORTLIST_CONTENT, SPOT_GEAR, SPOT_LISTS } from "@/lib/photo-spots";
 import { TRPCError } from "@trpc/server";
 import { sql } from "kysely";
 import { z } from "zod";
 import { publicProcedure, router } from "../trpc";
 import { assertCanEdit, getDb, photoKind } from "./spots";
 
-const shortlistSpotSchema = z.object({
+const listSpotSchema = z.object({
   id: z.string(),
   title: z.string(),
   postcode: z.string().nullable(),
@@ -19,13 +19,15 @@ const shortlistSpotSchema = z.object({
   content: z.enum(SHORTLIST_CONTENT),
 });
 
-export type ShortlistSpot = z.infer<typeof shortlistSpotSchema>;
+export type ListSpot = z.infer<typeof listSpotSchema>;
 
-const spotInput = z.object({ spotId: z.uuid() });
+const listInput = z.object({ list: z.enum(SPOT_LISTS) });
+const spotInput = listInput.extend({ spotId: z.uuid() });
 
-// Shortlist: spots to shoot in the near future, in the order they'll be shot.
-export const shortlistRouter = router({
-  list: publicProcedure.query(async () => {
+// Spot lists (Today and the Shortlist): spots to shoot, in the order they'll be shot. Both live in
+// one table, told apart by `list`.
+export const spotListsRouter = router({
+  list: publicProcedure.input(listInput).query(async ({ input }) => {
     const rows = await getDb()
       .selectFrom("photo_spot_up_next as u")
       .innerJoin("photo_spot as s", "s.id", "u.spot_id")
@@ -48,11 +50,12 @@ export const shortlistRouter = router({
           .limit(1)
           .as("coverImageUrl"),
       ])
+      .where("u.list", "=", input.list)
       .orderBy("u.position")
       .orderBy("u.created_at")
       .execute();
 
-    return z.array(shortlistSpotSchema).parse(rows);
+    return z.array(listSpotSchema).parse(rows);
   }),
 
   // Adds the spot to the top of the list, shot for a reel, a carousel or both, by placing it one
@@ -66,17 +69,19 @@ export const shortlistRouter = router({
 
       const added = await db
         .insertInto("photo_spot_up_next")
-        .columns(["spot_id", "position", "content"])
+        .columns(["spot_id", "list", "position", "content"])
         .expression((eb) =>
           eb
             .selectFrom("photo_spot as spot")
             .select((eb) => [
               "spot.id",
+              eb.val(input.list).as("list"),
               eb(
                 eb.fn.coalesce(
                   eb
                     .selectFrom("photo_spot_up_next")
-                    .select((eb) => eb.fn.min("position").as("min")),
+                    .select((eb) => eb.fn.min("position").as("min"))
+                    .where("list", "=", input.list),
                   eb.lit(1),
                 ),
                 "-",
@@ -86,7 +91,7 @@ export const shortlistRouter = router({
             ])
             .where("spot.id", "=", input.spotId),
         )
-        .onConflict((oc) => oc.column("spot_id").doNothing())
+        .onConflict((oc) => oc.columns(["spot_id", "list"]).doNothing())
         .returning("spot_id")
         .executeTakeFirst();
 
@@ -102,7 +107,11 @@ export const shortlistRouter = router({
 
   remove: publicProcedure.input(spotInput).mutation(async ({ input }) => {
     assertCanEdit();
-    await getDb().deleteFrom("photo_spot_up_next").where("spot_id", "=", input.spotId).execute();
+    await getDb()
+      .deleteFrom("photo_spot_up_next")
+      .where("spot_id", "=", input.spotId)
+      .where("list", "=", input.list)
+      .execute();
   }),
 
   setContent: publicProcedure
@@ -113,20 +122,21 @@ export const shortlistRouter = router({
         .updateTable("photo_spot_up_next")
         .set({ content: input.content })
         .where("spot_id", "=", input.spotId)
+        .where("list", "=", input.list)
         .execute();
     }),
 
   // Saves the list's order: every spot on it, top first.
   reorder: publicProcedure
-    .input(z.object({ spotIds: z.array(z.uuid()).min(1).max(500) }))
+    .input(listInput.extend({ spotIds: z.array(z.uuid()).min(1).max(500) }))
     .mutation(async ({ input }) => {
       assertCanEdit();
       // Raw SQL: Kysely has no builder for unnest, and this updates every row in one query.
       await sql`
-        update photo_spot_up_next shortlist
+        update photo_spot_up_next entry
         set position = slots.position - 1
         from unnest(${input.spotIds}::uuid[]) with ordinality as slots(id, position)
-        where shortlist.spot_id = slots.id
+        where entry.spot_id = slots.id and entry.list = ${input.list}
       `.execute(getDb());
     }),
 });

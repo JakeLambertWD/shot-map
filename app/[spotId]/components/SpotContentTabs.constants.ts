@@ -45,6 +45,7 @@ export function getSpotTabHref(spotId: string, tab: SpotTabId, from: SpotBackId 
 export const SPOT_BACK_LINKS = {
   map: { href: "/", label: "Back to map" },
   reels: { href: "/reels", label: "Back to reels" },
+  today: { href: "/today", label: "Back to Today" },
   shortlist: { href: "/shortlist", label: "Back to Shortlist" },
 } as const;
 
