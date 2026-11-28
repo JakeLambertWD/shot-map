@@ -36,6 +36,30 @@ export function readStoredTab(): ReelSpotsTabId {
   }
 }
 
+export const REEL_SPOTS_SEARCH_STORAGE_KEY = "reel-spots-search";
+
+// The creator search last open on the Reels page in this browser tab, or null when it was closed.
+export function readStoredSearch(): string | null {
+  try {
+    return typeof window === "undefined"
+      ? null
+      : sessionStorage.getItem(REEL_SPOTS_SEARCH_STORAGE_KEY);
+  } catch {
+    // Storage can be blocked; the page just opens without a search.
+    return null;
+  }
+}
+
+// Remembers the creator search for coming back to the page; null forgets it.
+export function storeSearch(search: string | null) {
+  try {
+    if (search === null) sessionStorage.removeItem(REEL_SPOTS_SEARCH_STORAGE_KEY);
+    else sessionStorage.setItem(REEL_SPOTS_SEARCH_STORAGE_KEY, search);
+  } catch {
+    // Not remembering the search is fine.
+  }
+}
+
 // Puts the spots reordered within one tab back into the full order: they keep the places their
 // tab's spots had, so the spots in other tabs don't move.
 export function mergeTabOrder(allIds: string[], tabIds: string[]) {

@@ -29,8 +29,10 @@ import {
   isReelSpotsTabId,
   matchesCreatorSearch,
   mergeTabOrder,
+  readStoredSearch,
   readStoredTab,
   REEL_SPOTS_TAB_STORAGE_KEY,
+  storeSearch,
   type ReelSpotsTabId,
 } from "./ReelSpots.constants";
 
@@ -44,12 +46,23 @@ export function ReelSpots() {
   // Reopens the last tab, e.g. on coming back from a spot. The tabs only show once the spots
   // have loaded in the browser, so the server never renders a different tab.
   const [activeTab, setActiveTab] = useState<ReelSpotsTabId>(readStoredTab);
-  // The creator search; null while it's closed.
-  const [search, setSearch] = useState<string | null>(null);
+  // The creator search; null while it's closed. Like the tab, it's still there on coming back
+  // from a spot.
+  const [search, setSearchState] = useState<string | null>(readStoredSearch);
   const isSearching = Boolean(search?.trim());
 
+  function setSearch(next: string | null) {
+    setSearchState(next);
+    storeSearch(next);
+  }
+
+  // Focuses the box only when it's opened from the icon, so coming back doesn't pop up the
+  // keyboard.
+  const [focusSearch, setFocusSearch] = useState(false);
+
   function toggleSearch() {
-    setSearch((current) => (current === null ? "" : null));
+    setFocusSearch(search === null);
+    setSearch(search === null ? "" : null);
   }
 
   function changeTab(tab: ReelSpotsTabId) {
@@ -130,7 +143,7 @@ export function ReelSpots() {
         )}
       </Group>
 
-      {search !== null && (
+      {search !== null && allSpots.length > 0 && (
         <TextInput
           px="md"
           pb="sm"
@@ -149,7 +162,7 @@ export function ReelSpots() {
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          autoFocus
+          autoFocus={focusSearch}
         />
       )}
 
