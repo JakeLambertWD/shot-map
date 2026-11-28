@@ -42,6 +42,8 @@ const reelSpotSchema = z.object({
   reelCount: z.number(),
   // How many of its reels need someone else to film them.
   needsFilmerCount: z.number(),
+  // The Instagram creators its reel ideas came from, e.g. "@someone", for searching.
+  creators: z.array(z.string()),
   kinds: z.array(z.object({ kind: z.enum(REEL_KINDS), count: z.number() })),
 });
 
@@ -140,7 +142,7 @@ export const reelsRouter = router({
   spots: publicProcedure.query(async () => {
     const db = getDb();
 
-    const [spotRows, countRows] = await Promise.all([
+    const [spotRows, countRows, creatorRows] = await Promise.all([
       db
         .selectFrom("photo_spot as s")
         .select((eb) => [
@@ -183,6 +185,13 @@ export const reelsRouter = router({
         .where("kind", "!=", "pov")
         .groupBy(["spot_id", "kind"])
         .execute(),
+      db
+        .selectFrom("photo_spot_reel")
+        .select(["spot_id as spotId", "creator"])
+        .distinct()
+        .where("kind", "!=", "pov")
+        .where("creator", "is not", null)
+        .execute(),
     ]);
 
     const spots = spotRows.map((spot) => {
@@ -193,6 +202,9 @@ export const reelsRouter = router({
         kinds,
         reelCount: kinds.reduce((total, { count }) => total + count, 0),
         needsFilmerCount: rows.reduce((total, row) => total + row.needsFilmerCount, 0),
+        creators: creatorRows.flatMap((row) =>
+          row.spotId === spot.id && row.creator ? [row.creator] : [],
+        ),
       };
     });
 

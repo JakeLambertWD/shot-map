@@ -43,3 +43,11 @@ export function mergeTabOrder(allIds: string[], tabIds: string[]) {
   const reordered = [...tabIds];
   return allIds.map((id) => (inTab.has(id) ? reordered.shift()! : id));
 }
+
+// Whether any of a spot's reel ideas came from a creator matching the search, ignoring case and
+// any leading @.
+export function matchesCreatorSearch(spot: Pick<ReelSpot, "creators">, search: string) {
+  const query = search.trim().replace(/^@+/, "").toLowerCase();
+  if (!query) return true;
+  return spot.creators.some((creator) => creator.replace(/^@+/, "").toLowerCase().includes(query));
+}

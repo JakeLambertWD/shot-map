@@ -18,14 +18,16 @@ import {
   Stack,
   Tabs,
   Text,
+  TextInput,
   Title,
 } from "@mantine/core";
-import { IconChevronLeft, IconMovie } from "@tabler/icons-react";
+import { IconChevronLeft, IconMovie, IconSearch, IconX } from "@tabler/icons-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ReelSpotList } from "./ReelSpotList";
 import {
   isReelSpotsTabId,
+  matchesCreatorSearch,
   mergeTabOrder,
   readStoredTab,
   REEL_SPOTS_TAB_STORAGE_KEY,
@@ -42,6 +44,13 @@ export function ReelSpots() {
   // Reopens the last tab, e.g. on coming back from a spot. The tabs only show once the spots
   // have loaded in the browser, so the server never renders a different tab.
   const [activeTab, setActiveTab] = useState<ReelSpotsTabId>(readStoredTab);
+  // The creator search; null while it's closed.
+  const [search, setSearch] = useState<string | null>(null);
+  const isSearching = Boolean(search?.trim());
+
+  function toggleSearch() {
+    setSearch((current) => (current === null ? "" : null));
+  }
 
   function changeTab(tab: ReelSpotsTabId) {
     setActiveTab(tab);
@@ -83,10 +92,11 @@ export function ReelSpots() {
     })),
   ];
 
-  const tabSpots =
+  const tabSpots = (
     activeTab === "all"
       ? allSpots
-      : allSpots.filter((spot) => spot.kinds.some((row) => row.kind === activeTab));
+      : allSpots.filter((spot) => spot.kinds.some((row) => row.kind === activeTab))
+  ).filter((spot) => matchesCreatorSearch(spot, search ?? ""));
   const tabReelCount = tabs.find((tab) => tab.id === activeTab)?.count ?? 0;
 
   return (
@@ -105,8 +115,43 @@ export function ReelSpots() {
         <Title order={1} fz="lg" c="teal.0">
           Reels
         </Title>
-        <Box w={44} />
+        {allSpots.length > 0 ? (
+          <ActionIcon
+            aria-label={search === null ? "Search by creator" : "Close search"}
+            onClick={toggleSearch}
+            variant="subtle"
+            color="teal.0"
+            size={44}
+          >
+            {search === null ? <IconSearch size={22} /> : <IconX size={22} />}
+          </ActionIcon>
+        ) : (
+          <Box w={44} />
+        )}
       </Group>
+
+      {search !== null && (
+        <TextInput
+          px="md"
+          pb="sm"
+          aria-label="Search by creator"
+          placeholder="Creator"
+          leftSection={
+            <Text component="span" c="teal.1" fw={700} aria-hidden>
+              @
+            </Text>
+          }
+          value={search}
+          onChange={(event) => setSearch(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setSearch(null);
+          }}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          autoFocus
+        />
+      )}
 
       {isPending ? (
         <Center mih="50vh">
@@ -137,17 +182,23 @@ export function ReelSpots() {
           <Tabs.Panel value={activeTab}>
             {tabSpots.length === 0 ? (
               <Center h={120} mx="md" bg="teal.7" bdrs="md" c="teal.1" fz="sm" ta="center" px="md">
-                {activeTab === "all" ? "No reel ideas yet" : REEL_KIND_COPY[activeTab].emptyText}
+                {isSearching
+                  ? "No reels from that creator"
+                  : activeTab === "all"
+                    ? "No reel ideas yet"
+                    : REEL_KIND_COPY[activeTab].emptyText}
               </Center>
             ) : (
               <>
                 <Text fz="sm" c="teal.1" px="md" pb="sm">
-                  {tabSpots.length} {tabSpots.length === 1 ? "spot" : "spots"} · {tabReelCount} reel{" "}
-                  {tabReelCount === 1 ? "idea" : "ideas"}
+                  {tabSpots.length} {tabSpots.length === 1 ? "spot" : "spots"}
+                  {!isSearching &&
+                    ` · ${tabReelCount} reel ${tabReelCount === 1 ? "idea" : "ideas"}`}
                 </Text>
                 <ReelSpotList
                   spots={tabSpots}
-                  canReorder={CAN_EDIT_SPOTS}
+                  // A search shows only some spots, so dragging waits until it's cleared.
+                  canReorder={CAN_EDIT_SPOTS && !isSearching}
                   onReorder={(tabIds) =>
                     saveSpotOrder(
                       mergeTabOrder(
