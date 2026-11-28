@@ -4,8 +4,9 @@ import { api } from "@/app/providers";
 import { ActionIcon, Menu, useMantineTheme } from "@mantine/core";
 import { IconMenu2 } from "@tabler/icons-react";
 import Link from "next/link";
+import { Fragment } from "react";
 import { B_ROLL_SHOTS } from "@/app/b-roll/components/BRollShots.constants";
-import { APP_MENU_LINKS, type AppMenuHref } from "./AppMenu.constants";
+import { APP_MENU_GROUPS, type AppMenuHref } from "./AppMenu.constants";
 import { CountBadge } from "./count-badge/CountBadge";
 
 // The map's menu button, beside the search bar, linking to the app's other pages.
@@ -56,16 +57,22 @@ export function AppMenu() {
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
-        {APP_MENU_LINKS.map(({ href, label, icon: Icon }) => (
-          <Menu.Item
-            key={href}
-            component={Link}
-            href={href}
-            leftSection={<Icon size={20} color="var(--mantine-color-amber-5)" />}
-            rightSection={counts[href] !== undefined && <CountBadge count={counts[href]} />}
-          >
-            {label}
-          </Menu.Item>
+        {APP_MENU_GROUPS.map((group, index) => (
+          <Fragment key={group.label}>
+            {index > 0 && <Menu.Divider />}
+            <Menu.Label>{group.label}</Menu.Label>
+            {group.links.map(({ href, label, icon: Icon }) => (
+              <Menu.Item
+                key={href}
+                component={Link}
+                href={href}
+                leftSection={<Icon size={20} color="var(--mantine-color-amber-5)" />}
+                rightSection={counts[href] !== undefined && <CountBadge count={counts[href]} />}
+              >
+                {label}
+              </Menu.Item>
+            ))}
+          </Fragment>
         ))}
       </Menu.Dropdown>
     </Menu>
