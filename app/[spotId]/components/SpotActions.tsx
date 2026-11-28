@@ -1,6 +1,6 @@
 "use client";
 
-import { CAN_EDIT_SPOTS, type UpNextContent } from "@/lib/photo-spots";
+import { CAN_EDIT_SPOTS, type ShortlistContent } from "@/lib/photo-spots";
 import type { SpotDetail } from "@/server/routers/spots";
 import { ActionIcon, Button, Group, Menu, Paper, Text, useMantineTheme } from "@mantine/core";
 import {
@@ -13,8 +13,8 @@ import {
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { UpNextContentModal } from "@/app/up-next/components/UpNextContentModal";
-import { useUpNext } from "@/app/up-next/useUpNext";
+import { ShortlistContentModal } from "@/app/shortlist/components/ShortlistContentModal";
+import { useShortlist } from "@/app/shortlist/useShortlist";
 import { DeleteSpotModal } from "./DeleteSpotButton";
 import { EditSpotModal } from "./EditSpotButton";
 import { getDirectionsUrl } from "./SpotDetail.constants";
@@ -23,15 +23,15 @@ type SpotActionsProps = {
   spot: SpotDetail;
 };
 
-// The spot's menu, behind the ⋯ button in the header: Up next, directions, edit,
+// The spot's menu, behind the ⋯ button in the header: Shortlist, directions, edit,
 // move and delete. The content tabs are the chips under the spot name.
 export function SpotActions({ spot }: SpotActionsProps) {
   const theme = useMantineTheme();
   const [isEditing, setIsEditing] = useState(false);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
-  const [isChoosingUpNextContent, setIsChoosingUpNextContent] = useState(false);
-  const upNext = useUpNext();
-  const isUpNext = upNext.has(spot.id);
+  const [isChoosingShortlistContent, setIsChoosingShortlistContent] = useState(false);
+  const shortlist = useShortlist();
+  const isShortlisted = shortlist.has(spot.id);
   // A message after adding or removing the spot, with a link to the list it changed.
   const [toast, setToast] = useState<{ message: string; href: string } | null>(null);
 
@@ -43,30 +43,30 @@ export function SpotActions({ spot }: SpotActionsProps) {
   }, [toast]);
 
   // Adding asks what the spot is being shot for first; removing happens straight away.
-  async function toggleUpNext() {
-    if (!isUpNext) {
-      setIsChoosingUpNextContent(true);
+  async function toggleShortlist() {
+    if (!isShortlisted) {
+      setIsChoosingShortlistContent(true);
       return;
     }
     try {
-      await upNext.remove(spot.id);
-      setToast({ message: "Removed from Up next", href: "/up-next" });
+      await shortlist.remove(spot.id);
+      setToast({ message: "Removed from Shortlist", href: "/shortlist" });
     } catch (error) {
       setToast({
-        message: error instanceof Error ? error.message : "Couldn't update Up next",
-        href: "/up-next",
+        message: error instanceof Error ? error.message : "Couldn't update Shortlist",
+        href: "/shortlist",
       });
     }
   }
 
   // Errors stay in the modal, which shows them under the options.
-  async function addToUpNext(content: UpNextContent) {
-    await upNext.add(spot.id, content);
-    setIsChoosingUpNextContent(false);
-    const count = upNext.spots.length + 1;
+  async function addToShortlist(content: ShortlistContent) {
+    await shortlist.add(spot.id, content);
+    setIsChoosingShortlistContent(false);
+    const count = shortlist.spots.length + 1;
     setToast({
-      message: `Added to Up next · ${count} ${count === 1 ? "spot" : "spots"}`,
-      href: "/up-next",
+      message: `Added to Shortlist · ${count} ${count === 1 ? "spot" : "spots"}`,
+      href: "/shortlist",
     });
   }
 
@@ -89,17 +89,17 @@ export function SpotActions({ spot }: SpotActionsProps) {
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown>
-          {CAN_EDIT_SPOTS && upNext.list.isSuccess && (
+          {CAN_EDIT_SPOTS && shortlist.list.isSuccess && (
             <Menu.Item
               leftSection={
                 <IconListNumbers
                   size={20}
-                  color={isUpNext ? undefined : "var(--mantine-color-amber-5)"}
+                  color={isShortlisted ? undefined : "var(--mantine-color-amber-5)"}
                 />
               }
-              onClick={toggleUpNext}
+              onClick={toggleShortlist}
             >
-              {isUpNext ? "Remove from Up next" : "Add to Up next"}
+              {isShortlisted ? "Remove from Shortlist" : "Add to Shortlist"}
             </Menu.Item>
           )}
           <Menu.Item
@@ -165,11 +165,11 @@ export function SpotActions({ spot }: SpotActionsProps) {
 
       {CAN_EDIT_SPOTS && (
         <>
-          <UpNextContentModal
-            opened={isChoosingUpNextContent}
-            onClose={() => setIsChoosingUpNextContent(false)}
+          <ShortlistContentModal
+            opened={isChoosingShortlistContent}
+            onClose={() => setIsChoosingShortlistContent(false)}
             spotTitle={spot.title}
-            onPick={addToUpNext}
+            onPick={addToShortlist}
           />
           <EditSpotModal spot={spot} opened={isEditing} onClose={() => setIsEditing(false)} />
           <DeleteSpotModal

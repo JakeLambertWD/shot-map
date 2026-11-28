@@ -1,23 +1,23 @@
 "use client";
 
-import type { UpNextContent } from "@/lib/photo-spots";
+import type { ShortlistContent } from "@/lib/photo-spots";
 import { Center, Group, Loader, Stack, Text, UnstyledButton } from "@mantine/core";
 import { useState } from "react";
-import { UP_NEXT_CONTENT_OPTIONS } from "./UpNext.constants";
+import { SHORTLIST_CONTENT_OPTIONS } from "./Shortlist.constants";
 
-type UpNextContentChoiceProps = {
+type ShortlistContentChoiceProps = {
   spotTitle: string;
   // Saves the choice. Throwing shows the error under the options.
-  onPick: (content: UpNextContent) => Promise<void>;
+  onPick: (content: ShortlistContent) => Promise<void>;
 };
 
-// Asks what a spot is being shot for before it goes on Up next: Carousel, Reel or Both, as big
+// Asks what a spot is being shot for before it goes on Shortlist: Carousel, Reel or Both, as big
 // buttons. The tapped one shows a loader while it saves.
-export function UpNextContentChoice({ spotTitle, onPick }: UpNextContentChoiceProps) {
-  const [picking, setPicking] = useState<UpNextContent | null>(null);
+export function ShortlistContentChoice({ spotTitle, onPick }: ShortlistContentChoiceProps) {
+  const [picking, setPicking] = useState<ShortlistContent | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function pick(content: UpNextContent) {
+  async function pick(content: ShortlistContent) {
     setPicking(content);
     setError(null);
     try {
@@ -34,7 +34,7 @@ export function UpNextContentChoice({ spotTitle, onPick }: UpNextContentChoicePr
       <Text fz="sm" c="teal.1">
         What are you shooting at {spotTitle}?
       </Text>
-      {UP_NEXT_CONTENT_OPTIONS.map((option) => (
+      {SHORTLIST_CONTENT_OPTIONS.map((option) => (
         <UnstyledButton
           key={option.value}
           onClick={() => pick(option.value)}

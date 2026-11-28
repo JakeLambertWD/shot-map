@@ -1,24 +1,24 @@
 "use client";
 
 import { api } from "@/app/providers";
-import type { UpNextContent } from "@/lib/photo-spots";
+import type { ShortlistContent } from "@/lib/photo-spots";
 
-// The Up next list: spots to shoot in the near future, in order.
-export function useUpNext() {
+// The Shortlist list: spots to shoot in the near future, in order.
+export function useShortlist() {
   const utils = api.useUtils();
-  const list = api.upNext.list.useQuery();
-  const refresh = () => utils.upNext.list.invalidate();
+  const list = api.shortlist.list.useQuery();
+  const refresh = () => utils.shortlist.list.invalidate();
 
-  const add = api.upNext.add.useMutation({ onSuccess: refresh });
-  const remove = api.upNext.remove.useMutation({ onSuccess: refresh });
-  const reorder = api.upNext.reorder.useMutation();
-  const setContent = api.upNext.setContent.useMutation();
+  const add = api.shortlist.add.useMutation({ onSuccess: refresh });
+  const remove = api.shortlist.remove.useMutation({ onSuccess: refresh });
+  const reorder = api.shortlist.reorder.useMutation();
+  const setContent = api.shortlist.setContent.useMutation();
 
   const spots = list.data ?? [];
 
   // Shows the new order straight away, then saves it. On failure, puts back the saved order.
   function saveOrder(spotIds: string[]) {
-    utils.upNext.list.setData(undefined, (current) => {
+    utils.shortlist.list.setData(undefined, (current) => {
       if (!current) return current;
       const byId = new Map(current.map((spot) => [spot.id, spot]));
       return spotIds.flatMap((id) => byId.get(id) ?? []);
@@ -27,8 +27,8 @@ export function useUpNext() {
   }
 
   // Shows the spot's new content straight away, then saves it. On failure, reloads the list.
-  function saveContent(spotId: string, content: UpNextContent) {
-    utils.upNext.list.setData(undefined, (current) =>
+  function saveContent(spotId: string, content: ShortlistContent) {
+    utils.shortlist.list.setData(undefined, (current) =>
       current?.map((spot) => (spot.id === spotId ? { ...spot, content } : spot)),
     );
     setContent.mutate({ spotId, content }, { onError: refresh });
@@ -38,7 +38,7 @@ export function useUpNext() {
     list,
     spots,
     has: (spotId: string) => spots.some((spot) => spot.id === spotId),
-    add: (spotId: string, content: UpNextContent) => add.mutateAsync({ spotId, content }),
+    add: (spotId: string, content: ShortlistContent) => add.mutateAsync({ spotId, content }),
     remove: (spotId: string) => remove.mutateAsync({ spotId }),
     saveOrder,
     saveContent,

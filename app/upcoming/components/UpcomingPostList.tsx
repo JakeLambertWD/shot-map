@@ -4,7 +4,7 @@ import { Reorder, useDragControls } from "motion/react";
 import { useRef, useState, type ReactNode } from "react";
 import type { UpcomingPostDragHandle } from "./UpcomingPostNumber";
 
-// Anything with an id: Upcoming Posts here, and Up next's spots.
+// Anything with an id: Upcoming Posts here, and Shortlist's spots.
 type UpcomingPostListProps<Post extends { id: string }> = {
   posts: Post[];
   canReorder: boolean;

@@ -3,7 +3,7 @@
 import { api } from "@/app/providers";
 import { formatSpotLocation } from "@/app/components/sortable-spots/SortableSpots.constants";
 import { SpotThumbnail } from "@/app/components/sortable-spots/SpotThumbnail";
-import type { UpNextContent } from "@/lib/photo-spots";
+import type { ShortlistContent } from "@/lib/photo-spots";
 import {
   Button,
   Center,
@@ -16,33 +16,33 @@ import {
 } from "@mantine/core";
 import { IconChevronLeft, IconPlus, IconSearch } from "@tabler/icons-react";
 import { useState } from "react";
-import { matchesSpotSearch } from "./UpNext.constants";
-import { UpNextContentChoice } from "./UpNextContentChoice";
+import { matchesSpotSearch } from "./Shortlist.constants";
+import { ShortlistContentChoice } from "./ShortlistContentChoice";
 
-type AddUpNextSpotsModalProps = {
+type AddShortlistSpotsModalProps = {
   opened: boolean;
   onClose: () => void;
   // Spots already on the list, which the picker leaves out.
-  upNextSpotIds: string[];
-  onAdd: (spotId: string, content: UpNextContent) => Promise<void>;
+  shortlistSpotIds: string[];
+  onAdd: (spotId: string, content: ShortlistContent) => Promise<void>;
 };
 
-// Picks spots to add to Up next. Tapping a spot asks what it's being shot for (Carousel, Reel or
+// Picks spots to add to Shortlist. Tapping a spot asks what it's being shot for (Carousel, Reel or
 // Both), then adds it and goes back to the list, so several can be added in a row; each one leaves
 // the list once it's added.
-export function AddUpNextSpotsModal({
+export function AddShortlistSpotsModal({
   opened,
   onClose,
-  upNextSpotIds,
+  shortlistSpotIds,
   onAdd,
-}: AddUpNextSpotsModalProps) {
+}: AddShortlistSpotsModalProps) {
   const { data: allSpots, isPending, isError } = api.spots.list.useQuery();
   const [search, setSearch] = useState("");
   // The spot whose content is being chosen; null shows the list.
   const [choosingSpot, setChoosingSpot] = useState<{ id: string; title: string } | null>(null);
 
   const spots = (allSpots ?? [])
-    .filter((spot) => !upNextSpotIds.includes(spot.id))
+    .filter((spot) => !shortlistSpotIds.includes(spot.id))
     .filter((spot) => matchesSpotSearch(spot, search))
     .sort((a, b) => a.title.localeCompare(b.title));
 
@@ -56,12 +56,12 @@ export function AddUpNextSpotsModal({
     <Modal
       opened={opened}
       onClose={close}
-      title={choosingSpot ? "What are you shooting?" : "Add to Up next"}
+      title={choosingSpot ? "What are you shooting?" : "Add to Shortlist"}
       size="lg"
     >
       {choosingSpot ? (
         <Stack gap="md">
-          <UpNextContentChoice
+          <ShortlistContentChoice
             spotTitle={choosingSpot.title}
             onPick={async (content) => {
               await onAdd(choosingSpot.id, content);
@@ -100,7 +100,9 @@ export function AddUpNextSpotsModal({
             </Text>
           ) : spots.length === 0 ? (
             <Center h={120} c="teal.1" fz="sm" ta="center" px="md">
-              {search.trim() ? "No spots match that search" : "Every spot is already on Up next"}
+              {search.trim()
+                ? "No spots match that search"
+                : "Every spot is already on the Shortlist"}
             </Center>
           ) : (
             <Stack gap={0} component="ul" m={0} p={0} style={{ listStyle: "none" }}>

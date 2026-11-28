@@ -5,11 +5,13 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["*.trycloudflare.com"],
   // Hides the Next.js dev indicator; compile and runtime errors still show.
   devIndicators: false,
-  // The map used to live at /maps in the portfolio; old links and bookmarks still work.
+  // Old links and bookmarks still work: the map used to live at /maps in the portfolio.
   async redirects() {
     return [
       { source: "/maps", destination: "/", permanent: true },
       { source: "/maps/:path*", destination: "/:path*", permanent: true },
+      // Shortlist used to be called Up next.
+      { source: "/up-next", destination: "/shortlist", permanent: true },
     ];
   },
 };

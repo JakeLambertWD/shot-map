@@ -1,4 +1,4 @@
-import type { UpNextContent } from "@/lib/photo-spots";
+import type { ShortlistContent } from "@/lib/photo-spots";
 import {
   IconBuildingSkyscraper,
   IconCamera,
@@ -47,9 +47,9 @@ export function matchesSpotSearch(
   return [spot.title, spot.postcode ?? ""].some((value) => value.toLowerCase().includes(query));
 }
 
-// The choices for what an Up next spot is being shot for, in menu order. A carousel is shown as
+// The choices for what a Shortlist spot is being shot for, in menu order. A carousel is shown as
 // a camera and a reel as a video camera.
-export const UP_NEXT_CONTENT_OPTIONS = [
+export const SHORTLIST_CONTENT_OPTIONS = [
   {
     value: "carousel",
     label: "Carousel",
@@ -64,27 +64,28 @@ export const UP_NEXT_CONTENT_OPTIONS = [
     icons: [IconCamera, IconVideo],
   },
 ] as const satisfies readonly {
-  value: UpNextContent;
+  value: ShortlistContent;
   label: string;
   description: string;
   icons: readonly Icon[];
 }[];
 
-export function getUpNextContentOption(content: UpNextContent) {
+export function getShortlistContentOption(content: ShortlistContent) {
   return (
-    UP_NEXT_CONTENT_OPTIONS.find((option) => option.value === content) ?? UP_NEXT_CONTENT_OPTIONS[2]
+    SHORTLIST_CONTENT_OPTIONS.find((option) => option.value === content) ??
+    SHORTLIST_CONTENT_OPTIONS[2]
   );
 }
 
 // The page's tabs. A spot shot for both shows under Carousels and Reels.
-export const UP_NEXT_TABS = [
+export const SHORTLIST_TABS = [
   { id: "all", label: "All" },
   { id: "carousel", label: "Carousels" },
   { id: "reel", label: "Reels" },
 ] as const;
 
-export type UpNextTab = (typeof UP_NEXT_TABS)[number]["id"];
+export type ShortlistTab = (typeof SHORTLIST_TABS)[number]["id"];
 
-export function isInUpNextTab(content: UpNextContent, tab: UpNextTab) {
+export function isInShortlistTab(content: ShortlistContent, tab: ShortlistTab) {
   return tab === "all" || content === tab || content === "both";
 }

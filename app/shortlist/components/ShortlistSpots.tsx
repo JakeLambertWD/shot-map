@@ -19,26 +19,26 @@ import {
 import { IconChevronLeft, IconListNumbers, IconPlus } from "@tabler/icons-react";
 import Link from "next/link";
 import { useState } from "react";
-import { useUpNext } from "../useUpNext";
-import { AddUpNextSpotsModal } from "./AddUpNextSpotsModal";
-import { isInUpNextTab, UP_NEXT_TABS, type UpNextTab } from "./UpNext.constants";
-import { UpNextSpotCard } from "./UpNextSpotCard";
+import { useShortlist } from "../useShortlist";
+import { AddShortlistSpotsModal } from "./AddShortlistSpotsModal";
+import { isInShortlistTab, SHORTLIST_TABS, type ShortlistTab } from "./Shortlist.constants";
+import { ShortlistSpotCard } from "./ShortlistSpotCard";
 
-// The Up next page: spots to shoot in the near future, as cards like the Posts page. Spots are
+// The Shortlist page: spots to shoot in the near future, as cards like the Posts page. Spots are
 // added from here or from a spot's menu, join the top of the list, and can be dragged into the
 // order they'll be shot. The tabs narrow the list to spots shot for a carousel or a reel.
-export function UpNextSpots() {
-  const upNext = useUpNext();
-  const { isPending, isError, error } = upNext.list;
-  const { spots } = upNext;
-  const [activeTab, setActiveTab] = useState<UpNextTab>("all");
+export function ShortlistSpots() {
+  const shortlist = useShortlist();
+  const { isPending, isError, error } = shortlist.list;
+  const { spots } = shortlist;
+  const [activeTab, setActiveTab] = useState<ShortlistTab>("all");
   const [isAdding, setIsAdding] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
   async function remove(spotId: string) {
     setRemoveError(null);
     try {
-      await upNext.remove(spotId);
+      await shortlist.remove(spotId);
     } catch (removeFailure) {
       setRemoveError(
         removeFailure instanceof Error ? removeFailure.message : "Couldn't remove that spot.",
@@ -46,9 +46,9 @@ export function UpNextSpots() {
     }
   }
 
-  const tabs = UP_NEXT_TABS.map((tab) => ({
+  const tabs = SHORTLIST_TABS.map((tab) => ({
     ...tab,
-    count: spots.filter((spot) => isInUpNextTab(spot.content, tab.id)).length,
+    count: spots.filter((spot) => isInShortlistTab(spot.content, tab.id)).length,
   }));
 
   return (
@@ -65,11 +65,11 @@ export function UpNextSpots() {
           <IconChevronLeft size={24} />
         </ActionIcon>
         <Title order={1} fz="lg" c="teal.0">
-          Up next
+          Shortlist
         </Title>
         {CAN_EDIT_SPOTS ? (
           <ActionIcon
-            aria-label="Add spots to Up next"
+            aria-label="Add spots to Shortlist"
             onClick={() => setIsAdding(true)}
             size={44}
             variant="transparent"
@@ -95,7 +95,7 @@ export function UpNextSpots() {
         <Stack mih="60vh" align="center" justify="center" gap="sm" px="xl" ta="center">
           <IconListNumbers size={40} stroke={1.5} color="var(--mantine-color-teal-2)" />
           <Text fw={700} c="teal.0">
-            Nothing up next yet
+            Nothing on the Shortlist yet
           </Text>
           <Text fz="sm" c="teal.1">
             Add the spots you want to shoot soon, then drag them into order.
@@ -116,7 +116,7 @@ export function UpNextSpots() {
       ) : (
         <Tabs
           value={activeTab}
-          onChange={(tab) => tab && setActiveTab(tab as UpNextTab)}
+          onChange={(tab) => tab && setActiveTab(tab as ShortlistTab)}
           variant="pills"
         >
           <TabChips tabs={tabs} value={activeTab} ariaLabel="Show spots for" />
@@ -127,13 +127,13 @@ export function UpNextSpots() {
             </Text>
           )}
 
-          {UP_NEXT_TABS.map((tab) => {
-            const tabSpots = spots.filter((spot) => isInUpNextTab(spot.content, tab.id));
+          {SHORTLIST_TABS.map((tab) => {
+            const tabSpots = spots.filter((spot) => isInShortlistTab(spot.content, tab.id));
             return (
               <Tabs.Panel key={tab.id} value={tab.id}>
                 {tabSpots.length === 0 ? (
                   <Center px="lg" pt="xl" fz="sm" c="teal.1" ta="center">
-                    No spots up next for {tab.label.toLowerCase()} yet
+                    No {tab.label.toLowerCase()} on the Shortlist yet
                   </Center>
                 ) : (
                   <Box px="md" pt={4}>
@@ -142,15 +142,15 @@ export function UpNextSpots() {
                       // Only the full list can be reordered, so a narrowed list never saves a
                       // partial order.
                       canReorder={CAN_EDIT_SPOTS && tab.id === "all"}
-                      onReorder={upNext.saveOrder}
+                      onReorder={shortlist.saveOrder}
                       renderPost={(spot, number, dragHandle) => (
-                        <UpNextSpotCard
+                        <ShortlistSpotCard
                           spot={spot}
                           number={number}
                           dragHandle={dragHandle}
-                          onContentChange={(content) => upNext.saveContent(spot.id, content)}
+                          onContentChange={(content) => shortlist.saveContent(spot.id, content)}
                           onRemove={() => remove(spot.id)}
-                          isRemoving={upNext.removingSpotId === spot.id}
+                          isRemoving={shortlist.removingSpotId === spot.id}
                         />
                       )}
                     />
@@ -163,12 +163,12 @@ export function UpNextSpots() {
       )}
 
       {CAN_EDIT_SPOTS && (
-        <AddUpNextSpotsModal
+        <AddShortlistSpotsModal
           opened={isAdding}
           onClose={() => setIsAdding(false)}
-          upNextSpotIds={spots.map((spot) => spot.id)}
+          shortlistSpotIds={spots.map((spot) => spot.id)}
           onAdd={async (spotId, content) => {
-            await upNext.add(spotId, content);
+            await shortlist.add(spotId, content);
           }}
         />
       )}

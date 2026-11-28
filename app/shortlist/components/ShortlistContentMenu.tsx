@@ -1,26 +1,26 @@
 "use client";
 
-import { CAN_EDIT_SPOTS, type UpNextContent } from "@/lib/photo-spots";
+import { CAN_EDIT_SPOTS, type ShortlistContent } from "@/lib/photo-spots";
 import { Group, Menu, UnstyledButton } from "@mantine/core";
 import { IconCheck, IconChevronDown } from "@tabler/icons-react";
-import { getUpNextContentOption, UP_NEXT_CONTENT_OPTIONS } from "./UpNext.constants";
+import { getShortlistContentOption, SHORTLIST_CONTENT_OPTIONS } from "./Shortlist.constants";
 
-type UpNextContentMenuProps = {
+type ShortlistContentMenuProps = {
   className?: string;
   spotTitle: string;
-  content: UpNextContent;
-  onChange: (content: UpNextContent) => void;
+  content: ShortlistContent;
+  onChange: (content: ShortlistContent) => void;
 };
 
-// What an Up next spot is being shot for, as icons in an outlined button: a camera for a
+// What a Shortlist spot is being shot for, as icons in an outlined button: a camera for a
 // carousel, a video camera for a reel, or both. Tapping it opens a menu to switch.
-export function UpNextContentMenu({
+export function ShortlistContentMenu({
   className,
   spotTitle,
   content,
   onChange,
-}: UpNextContentMenuProps) {
-  const current = getUpNextContentOption(content);
+}: ShortlistContentMenuProps) {
+  const current = getShortlistContentOption(content);
 
   const button = (
     <UnstyledButton
@@ -58,7 +58,7 @@ export function UpNextContentMenu({
       <Menu.Target>{button}</Menu.Target>
       <Menu.Dropdown>
         <Menu.Label>Shooting for</Menu.Label>
-        {UP_NEXT_CONTENT_OPTIONS.map((option) => {
+        {SHORTLIST_CONTENT_OPTIONS.map((option) => {
           const isActive = option.value === content;
           return (
             <Menu.Item

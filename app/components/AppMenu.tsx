@@ -11,13 +11,13 @@ import { CountBadge } from "./count-badge/CountBadge";
 // The map's menu button, beside the search bar, linking to the app's other pages.
 export function AppMenu() {
   const theme = useMantineTheme();
-  const { data: upNextSpots } = api.upNext.list.useQuery();
+  const { data: shortlistSpots } = api.shortlist.list.useQuery();
   const { data: upcomingPosts } = api.upcomingPosts.list.useQuery();
   const { data: reelSpots } = api.reels.spots.useQuery();
 
   // How many things are on each page; blank until a list has loaded.
   const counts: Record<AppMenuHref, number | undefined> = {
-    "/up-next": upNextSpots?.length,
+    "/shortlist": shortlistSpots?.length,
     "/upcoming": upcomingPosts?.length,
     "/reels": reelSpots?.reduce((total, spot) => total + spot.reelCount, 0),
     "/b-roll": B_ROLL_SHOTS.length,

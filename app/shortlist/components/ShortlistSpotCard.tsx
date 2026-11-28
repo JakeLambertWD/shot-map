@@ -8,39 +8,39 @@ import {
   UpcomingPostNumber,
   type UpcomingPostDragHandle,
 } from "@/app/upcoming/components/UpcomingPostNumber";
-import { CAN_EDIT_SPOTS, type UpNextContent } from "@/lib/photo-spots";
-import type { UpNextSpot } from "@/server/routers/upNext";
+import { CAN_EDIT_SPOTS, type ShortlistContent } from "@/lib/photo-spots";
+import type { ShortlistSpot } from "@/server/routers/shortlist";
 import { ActionIcon, Center, Group, Image, Menu, Paper, Stack, Text } from "@mantine/core";
 import { IconDots, IconPhoto, IconTrash } from "@tabler/icons-react";
 import Link from "next/link";
-import { getSpotChips } from "./UpNext.constants";
-import { UpNextContentMenu } from "./UpNextContentMenu";
-import classes from "./UpNextSpots.module.css";
+import { getSpotChips } from "./Shortlist.constants";
+import { ShortlistContentMenu } from "./ShortlistContentMenu";
+import classes from "./ShortlistSpots.module.css";
 
 const PHOTO_WIDTH = 88;
 const PHOTO_HEIGHT = 110;
 
-type UpNextSpotCardProps = {
-  spot: UpNextSpot;
+type ShortlistSpotCardProps = {
+  spot: ShortlistSpot;
   // Its place in the list.
   number: number;
   // Given, the number is a handle for dragging the spot into a new place.
   dragHandle?: UpcomingPostDragHandle;
-  onContentChange: (content: UpNextContent) => void;
+  onContentChange: (content: ShortlistContent) => void;
   onRemove: () => void;
   isRemoving: boolean;
 };
 
-// An Up next spot as a card, like a post on the Posts page: its cover photo, then its name,
+// An Shortlist spot as a card, like a post on the Posts page: its cover photo, then its name,
 // postcode, what it's being shot for and the conditions it suits. Tapping the card opens the spot.
-export function UpNextSpotCard({
+export function ShortlistSpotCard({
   spot,
   number,
   dragHandle,
   onContentChange,
   onRemove,
   isRemoving,
-}: UpNextSpotCardProps) {
+}: ShortlistSpotCardProps) {
   return (
     <Paper
       pos="relative"
@@ -82,7 +82,7 @@ export function UpNextSpotCard({
         >
           <Text
             renderRoot={(props) => (
-              <Link href={getSpotTabHref(spot.id, "showcase", "up-next")} {...props} />
+              <Link href={getSpotTabHref(spot.id, "showcase", "shortlist")} {...props} />
             )}
             className={classes.titleLink}
             ff="heading"
@@ -99,7 +99,7 @@ export function UpNextSpotCard({
             {formatSpotLocation(spot)}
           </Text>
           <Group gap={6} mt={4}>
-            <UpNextContentMenu
+            <ShortlistContentMenu
               className={classes.raised}
               spotTitle={spot.title}
               content={spot.content}
@@ -149,7 +149,7 @@ export function UpNextSpotCard({
               leftSection={<IconTrash size={16} />}
               onClick={onRemove}
             >
-              Remove from Up next
+              Remove from Shortlist
             </Menu.Item>
           </Menu.Dropdown>
         </Menu>
