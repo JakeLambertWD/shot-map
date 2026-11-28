@@ -1,6 +1,5 @@
 "use client";
 
-import { REEL_TYPE_STYLES } from "@/app/[spotId]/components/reels/Reels.constants";
 import { getSpotTabHref } from "@/app/[spotId]/components/SpotContentTabs.constants";
 import { formatSpotLocation } from "@/app/components/sortable-spots/SortableSpots.constants";
 import { SortableSpotList } from "@/app/components/sortable-spots/SortableSpotList";
@@ -9,7 +8,8 @@ import type { ReelSpot } from "@/server/routers/reels";
 import { Group, Stack, Text, UnstyledButton } from "@mantine/core";
 import { IconChevronRight, IconMapPin, IconUsers } from "@tabler/icons-react";
 import Link from "next/link";
-import { formatReelCount, sortKindCounts, type ReelKindCount } from "./ReelSpots.constants";
+import { ReelKindPill } from "./ReelKindPill";
+import { formatReelCount, sortKindCounts } from "./ReelSpots.constants";
 
 type ReelSpotListProps = {
   spots: ReelSpot[];
@@ -73,27 +73,6 @@ export function ReelSpotList({ spots, canReorder, onReorder }: ReelSpotListProps
         </UnstyledButton>
       )}
     />
-  );
-}
-
-// A reel type and how many of it a spot has, like "Educational ×2", in that type's colours.
-function ReelKindPill({ kind, count }: ReelKindCount) {
-  const style = REEL_TYPE_STYLES[kind];
-
-  return (
-    <Text
-      component="span"
-      fz={11}
-      fw={900}
-      lh={1}
-      px={8}
-      py={4}
-      bg={style.tint}
-      c={style.text}
-      style={{ borderRadius: 10, border: `1px solid ${style.color}` }}
-    >
-      {count > 1 ? `${style.label} ×${count}` : style.label}
-    </Text>
   );
 }
 

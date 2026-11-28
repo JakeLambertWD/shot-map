@@ -2,12 +2,13 @@
 
 import { getSpotTabHref } from "@/app/[spotId]/components/SpotContentTabs.constants";
 import { REEL_CARD_BORDER } from "@/app/[spotId]/components/reels/Reels.constants";
-import { formatSpotLocation } from "@/app/components/sortable-spots/SortableSpots.constants";
 import {
   UPCOMING_POST_NUMBER_GUTTER,
   UpcomingPostNumber,
   type UpcomingPostDragHandle,
 } from "@/app/captured/components/UpcomingPostNumber";
+import { ReelKindPill } from "@/app/reels/components/ReelKindPill";
+import { sortKindCounts } from "@/app/reels/components/ReelSpots.constants";
 import { CAN_EDIT_SPOTS, type ShortlistContent, type SpotListId } from "@/lib/photo-spots";
 import type { ListSpot } from "@/server/routers/spotLists";
 import { ActionIcon, Center, Group, Image, Menu, Paper, Stack, Text } from "@mantine/core";
@@ -37,7 +38,8 @@ type ShortlistSpotCardProps = {
 };
 
 // A spot on a list as a card, like a post on the Captured page: its cover photo, then its name,
-// postcode, what it's being shot for and the conditions it suits. Tapping the card opens the spot.
+// reel types, what it's being shot for and the conditions it suits. Tapping the card opens the
+// spot.
 export function ShortlistSpotCard({
   list,
   spot,
@@ -48,6 +50,9 @@ export function ShortlistSpotCard({
   isRemoving,
   today,
 }: ShortlistSpotCardProps) {
+  // The spot's reel types, when it's being shot for a reel.
+  const reelKinds = spot.content === "carousel" ? [] : sortKindCounts(spot.reelKinds);
+
   return (
     <Paper
       pos="relative"
@@ -102,9 +107,13 @@ export function ShortlistSpotCard({
           >
             {spot.title}
           </Text>
-          <Text fz="xs" c="teal.1" truncate>
-            {formatSpotLocation(spot)}
-          </Text>
+          {reelKinds.length > 0 && (
+            <Group gap={4}>
+              {reelKinds.map((kindCount) => (
+                <ReelKindPill key={kindCount.kind} {...kindCount} />
+              ))}
+            </Group>
+          )}
           <Group gap={6} mt={4}>
             <ShortlistContentMenu
               className={classes.raised}

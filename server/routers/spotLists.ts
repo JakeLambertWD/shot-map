@@ -1,4 +1,4 @@
-import { SHORTLIST_CONTENT, SPOT_GEAR, SPOT_LISTS } from "@/lib/photo-spots";
+import { REEL_KINDS, SHORTLIST_CONTENT, SPOT_GEAR, SPOT_LISTS } from "@/lib/photo-spots";
 import { TRPCError } from "@trpc/server";
 import { sql } from "kysely";
 import { z } from "zod";
@@ -17,6 +17,8 @@ const listSpotSchema = z.object({
   coverImageUrl: z.string().nullable(),
   // What the spot is being shot for: a reel, a carousel, or both.
   content: z.enum(SHORTLIST_CONTENT),
+  // How many reel ideas of each type it has. Trial Reels aren't counted, as on the Reels page.
+  reelKinds: z.array(z.object({ kind: z.enum(REEL_KINDS), count: z.number() })),
 });
 
 export type ListSpot = z.infer<typeof listSpotSchema>;
@@ -28,7 +30,8 @@ const spotInput = listInput.extend({ spotId: z.uuid() });
 // one table, told apart by `list`.
 export const spotListsRouter = router({
   list: publicProcedure.input(listInput).query(async ({ input }) => {
-    const rows = await getDb()
+    const db = getDb();
+    const spotRows = db
       .selectFrom("photo_spot_up_next as u")
       .innerJoin("photo_spot as s", "s.id", "u.spot_id")
       .select((eb) => [
@@ -54,8 +57,28 @@ export const spotListsRouter = router({
       .orderBy("u.position")
       .orderBy("u.created_at")
       .execute();
+    const reelKindRows = db
+      .selectFrom("photo_spot_reel as r")
+      .innerJoin("photo_spot_up_next as u", "u.spot_id", "r.spot_id")
+      .select((eb) => [
+        "r.spot_id as spotId",
+        "r.kind",
+        eb.cast<number>(eb.fn.countAll(), "integer").as("count"),
+      ])
+      .where("u.list", "=", input.list)
+      .where("r.kind", "!=", "pov")
+      .groupBy(["r.spot_id", "r.kind"])
+      .execute();
 
-    return z.array(listSpotSchema).parse(rows);
+    const [rows, kindRows] = await Promise.all([spotRows, reelKindRows]);
+    const spots = rows.map((spot) => ({
+      ...spot,
+      reelKinds: kindRows
+        .filter((row) => row.spotId === spot.id)
+        .map(({ kind, count }) => ({ kind, count })),
+    }));
+
+    return z.array(listSpotSchema).parse(spots);
   }),
 
   // Adds the spot to the top of the list, shot for a reel, a carousel or both, by placing it one
