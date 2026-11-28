@@ -15,7 +15,7 @@ import { ActionIcon, Center, Group, Image, Menu, Paper, Stack, Text } from "@man
 import { IconCalendarEvent, IconDots, IconPhoto, IconTrash } from "@tabler/icons-react";
 import Link from "next/link";
 import { SPOT_LIST_PAGES } from "../SpotLists.constants";
-import { getSpotChips } from "./Shortlist.constants";
+import { getSpotLabels } from "./Shortlist.constants";
 import { ShortlistContentMenu } from "./ShortlistContentMenu";
 import classes from "./ShortlistSpots.module.css";
 
@@ -38,7 +38,7 @@ type ShortlistSpotCardProps = {
 };
 
 // A spot on a list as a card, like a post on the Captured page: its cover photo, then its name,
-// reel types, what it's being shot for and the conditions it suits. Tapping the card opens the
+// what it's being shot for, the conditions it suits and its reel types. Tapping the card opens the
 // spot.
 export function ShortlistSpotCard({
   list,
@@ -107,38 +107,39 @@ export function ShortlistSpotCard({
           >
             {spot.title}
           </Text>
-          {reelKinds.length > 0 && (
-            <Group gap={4}>
-              {reelKinds.map((kindCount) => (
-                <ReelKindPill key={kindCount.kind} {...kindCount} />
-              ))}
-            </Group>
-          )}
-          <Group gap={6} mt={4}>
+          <Group gap={6} mt={4} align="center">
             <ShortlistContentMenu
               className={classes.raised}
               spotTitle={spot.title}
               content={spot.content}
               onChange={onContentChange}
             />
-            {getSpotChips(spot).map(({ label, icon: Icon }) => (
-              <Group
-                key={label}
-                gap={4}
-                wrap="nowrap"
-                h={24}
-                px={8}
-                bdrs="sm"
-                bg="teal.4"
-                fz="xs"
-                fw={700}
-                c="teal.0"
-              >
-                {Icon && <Icon size={13} stroke={1.75} aria-hidden />}
-                {label}
-              </Group>
-            ))}
+            {getSpotLabels(spot).map(({ label, emoji }) =>
+              emoji ? (
+                <Text
+                  key={label}
+                  component="span"
+                  role="img"
+                  aria-label={label}
+                  title={label}
+                  fz="md"
+                >
+                  {emoji}
+                </Text>
+              ) : (
+                <Text key={label} component="span" fz="xs" fw={700} c="teal.1">
+                  {label}
+                </Text>
+              ),
+            )}
           </Group>
+          {reelKinds.length > 0 && (
+            <Group gap={4} mt={2}>
+              {reelKinds.map((kindCount) => (
+                <ReelKindPill key={kindCount.kind} {...kindCount} />
+              ))}
+            </Group>
+          )}
         </Stack>
       </Group>
 

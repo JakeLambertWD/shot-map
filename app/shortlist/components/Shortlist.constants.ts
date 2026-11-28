@@ -1,40 +1,17 @@
-import type { ShortlistContent } from "@/lib/photo-spots";
-import {
-  IconBuildingSkyscraper,
-  IconCamera,
-  IconCloudRain,
-  IconDrone,
-  IconLeaf,
-  IconMist,
-  IconMoon,
-  IconSnowflake,
-  IconSunrise,
-  IconSunset2,
-  IconVideo,
-  IconWorld,
-  type Icon,
-} from "@tabler/icons-react";
+import { formatSpotTag, SPOT_TAG_EMOJIS } from "@/app/components/add-spot/AddSpot.constants";
+import { getSpotGearOption, type ShortlistContent, type SpotGear } from "@/lib/photo-spots";
+import { IconCamera, IconVideo, type Icon } from "@tabler/icons-react";
 
-// The weather and times of day a spot suits, as small icon chips on its row.
-const SPOT_TAG_ICONS: Record<string, Icon> = {
-  sunrise: IconSunrise,
-  sunset: IconSunset2,
-  "blue hour": IconBuildingSkyscraper,
-  night: IconMoon,
-  fog: IconMist,
-  rain: IconCloudRain,
-  snow: IconSnowflake,
-  autumn: IconLeaf,
-  any: IconWorld,
-};
-
-// A row's chips: a Drone chip when it's shot by drone (camera is the norm), then its tags.
-export function getSpotChips(spot: { gear: string; tags: string[] }) {
+// A card's emoji labels, as on the spot page: a drone when it's shot by drone (camera is the
+// norm), then the weather and times of day it suits. A tag without an emoji shows its name.
+export function getSpotLabels(spot: { gear: SpotGear; tags: string[] }) {
   const tags = spot.tags.map((tag) => ({
-    label: tag.replace(/\b\w/g, (letter) => letter.toUpperCase()),
-    icon: SPOT_TAG_ICONS[tag] ?? null,
+    label: formatSpotTag(tag),
+    emoji: SPOT_TAG_EMOJIS[tag] ?? null,
   }));
-  return spot.gear === "drone" ? [{ label: "Drone", icon: IconDrone }, ...tags] : tags;
+  if (spot.gear !== "drone") return tags;
+  const { label, emoji } = getSpotGearOption(spot.gear);
+  return [{ label, emoji }, ...tags];
 }
 
 // Whether a spot's name or postcode contains the picker's search, ignoring case.
