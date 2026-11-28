@@ -63,6 +63,9 @@ const clipDetailsSchema = z.object({
   durationSeconds: z.number().int().min(1).max(600).nullable(),
 });
 
+// The most clips a reel can be created with in one go.
+const MAX_NEW_REEL_CLIPS = 30;
+
 function notFound(what: string): never {
   throw new TRPCError({ code: "NOT_FOUND", message: `${what} not found.` });
 }
@@ -208,41 +211,67 @@ export const reelsRouter = router({
         kind: z.enum(REEL_KINDS).default("bts"),
         title: titleSchema,
         creator: creatorSchema.optional(),
+        // Alternative hooks and clips can be added along with the reel.
+        hooks: z.array(hookSchema).max(MAX_REEL_HOOKS).default([]),
+        clips: z.array(clipDetailsSchema).max(MAX_NEW_REEL_CLIPS).default([]),
       }),
     )
     .mutation(async ({ input }) => {
       assertCanEdit();
 
-      // New reels go to the end of the list.
-      const created = await getDb()
-        .insertInto("photo_spot_reel")
-        .columns(["spot_id", "kind", "title", "creator", "position"])
-        .expression((eb) =>
-          eb
-            .selectFrom("photo_spot as spot")
-            .select((eb) => [
-              "spot.id",
-              eb.val(input.kind).as("kind"),
-              eb.val(input.title).as("title"),
-              eb.val(input.creator ?? null).as("creator"),
-              eb.fn
-                .coalesce(
-                  eb
-                    .selectFrom("photo_spot_reel")
-                    .select((eb) => eb(eb.fn.max("position"), "+", 1).as("next"))
-                    .whereRef("spot_id", "=", "spot.id")
-                    .where("kind", "=", input.kind),
-                  eb.lit(0),
-                )
-                .as("position"),
-            ])
-            .where("spot.id", "=", input.spotId),
-        )
-        .returning("id")
-        .executeTakeFirst();
+      // The reel and its clips go in together, so a failed clip doesn't leave a half-made reel.
+      return getDb()
+        .transaction()
+        .execute(async (trx) => {
+          // New reels go to the end of the list.
+          const created = await trx
+            .insertInto("photo_spot_reel")
+            .columns(["spot_id", "kind", "title", "creator", "hooks", "position"])
+            .expression((eb) =>
+              eb
+                .selectFrom("photo_spot as spot")
+                .select((eb) => [
+                  "spot.id",
+                  eb.val(input.kind).as("kind"),
+                  eb.val(input.title).as("title"),
+                  eb.val(input.creator ?? null).as("creator"),
+                  sql<string[]>`${input.hooks}::text[]`.as("hooks"),
+                  eb.fn
+                    .coalesce(
+                      eb
+                        .selectFrom("photo_spot_reel")
+                        .select((eb) => eb(eb.fn.max("position"), "+", 1).as("next"))
+                        .whereRef("spot_id", "=", "spot.id")
+                        .where("kind", "=", input.kind),
+                      eb.lit(0),
+                    )
+                    .as("position"),
+                ])
+                .where("spot.id", "=", input.spotId),
+            )
+            .returning("id")
+            .executeTakeFirst();
 
-      if (!created) notFound("Spot");
-      return { id: created.id };
+          if (!created) notFound("Spot");
+
+          if (input.clips.length > 0) {
+            await trx
+              .insertInto("photo_spot_reel_clip")
+              .values(
+                input.clips.map((clip, index) => ({
+                  reel_id: created.id,
+                  description: clip.description,
+                  on_screen_text: clip.onScreenText,
+                  how_to_film: clip.howToFilm,
+                  duration_seconds: clip.durationSeconds,
+                  position: index,
+                })),
+              )
+              .execute();
+          }
+
+          return { id: created.id };
+        });
     }),
 
   // Changes a reel's type, e.g. from Educational to BTS; it goes to the end of that type's list.
