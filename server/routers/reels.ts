@@ -232,6 +232,8 @@ export const reelsRouter = router({
         kind: z.enum(REEL_KINDS).default("bts"),
         title: titleSchema,
         creator: creatorSchema.optional(),
+        // The Instagram post the idea came from.
+        instagramUrl: instagramUrlSchema.optional(),
         needsFilmer: z.boolean().default(false),
         // Alternative hooks and clips can be added along with the reel.
         hooks: z.array(hookSchema).max(MAX_REEL_HOOKS).default([]),
@@ -248,7 +250,16 @@ export const reelsRouter = router({
           // New reels go to the end of the list.
           const created = await trx
             .insertInto("photo_spot_reel")
-            .columns(["spot_id", "kind", "title", "creator", "hooks", "needs_filmer", "position"])
+            .columns([
+              "spot_id",
+              "kind",
+              "title",
+              "creator",
+              "instagram_url",
+              "hooks",
+              "needs_filmer",
+              "position",
+            ])
             .expression((eb) =>
               eb
                 .selectFrom("photo_spot as spot")
@@ -257,6 +268,7 @@ export const reelsRouter = router({
                   eb.val(input.kind).as("kind"),
                   eb.val(input.title).as("title"),
                   eb.val(input.creator ?? null).as("creator"),
+                  eb.val(input.instagramUrl ?? null).as("instagram_url"),
                   sql<string[]>`${input.hooks}::text[]`.as("hooks"),
                   sql<boolean>`${input.needsFilmer}::boolean`.as("needs_filmer"),
                   eb.fn

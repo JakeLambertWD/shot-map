@@ -1,7 +1,7 @@
 "use client";
 
 import { api } from "@/app/providers";
-import { MAX_REEL_HOOKS, type ReelKind } from "@/lib/photo-spots";
+import { isInstagramUrl, MAX_REEL_HOOKS, type ReelKind } from "@/lib/photo-spots";
 import {
   ActionIcon,
   Box,
@@ -14,7 +14,7 @@ import {
   Text,
   TextInput,
 } from "@mantine/core";
-import { IconPlus, IconX } from "@tabler/icons-react";
+import { IconBrandInstagram, IconPlus, IconX } from "@tabler/icons-react";
 import { useRef, useState, type FormEvent } from "react";
 import { ReelClipEditor, type ReelClipDraft } from "./ReelClipEditor";
 import { ReelClipRow } from "./ReelClipRow";
@@ -54,6 +54,9 @@ export function NewReelForm({
   const [kind, setKind] = useState<ReelKind>(initialKind);
   // The Instagram creator, without its @.
   const [creator, setCreator] = useState("");
+  const [instagramUrl, setInstagramUrl] = useState("");
+  // Waits for the field to be left before complaining about a half-typed link.
+  const [showLinkError, setShowLinkError] = useState(false);
   const [needsFilmer, setNeedsFilmer] = useState(false);
   const [hooks, setHooks] = useState<DraftHook[]>([]);
   const [clips, setClips] = useState<DraftClip[]>([]);
@@ -84,8 +87,12 @@ export function NewReelForm({
     setClipEditing(null);
   }
 
+  const trimmedLink = instagramUrl.trim();
+  const isLinkValid = !trimmedLink || isInstagramUrl(trimmedLink);
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!isLinkValid) return setShowLinkError(true);
     // Waits for an open clip to be saved or cancelled, so it isn't lost.
     if (!title.trim() || clipEditing !== null) return;
 
@@ -94,6 +101,7 @@ export function NewReelForm({
       kind,
       title,
       creator,
+      instagramUrl: trimmedLink || undefined,
       needsFilmer,
       hooks: hooks.map((hook) => hook.text.trim()).filter(Boolean),
       clips: clips.map(({ description, onScreenText, howToFilm, durationSeconds }) => ({
@@ -143,6 +151,25 @@ export function NewReelForm({
             autoCapitalize="none"
             spellCheck={false}
             maxLength={60}
+          />
+
+          <TextInput
+            label="Instagram link (optional)"
+            placeholder="https://www.instagram.com/reel/…"
+            leftSection={<IconBrandInstagram size={18} aria-hidden />}
+            value={instagramUrl}
+            onChange={(event) => setInstagramUrl(event.currentTarget.value)}
+            onBlur={() => setShowLinkError(true)}
+            error={
+              showLinkError && !isLinkValid
+                ? "Paste a link from instagram.com, like a reel or post."
+                : null
+            }
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
           />
 
           <Switch
