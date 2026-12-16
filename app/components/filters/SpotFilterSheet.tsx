@@ -1,6 +1,5 @@
 "use client";
 
-import { SPOT_GEAR_OPTIONS, type SpotGear } from "@/lib/photo-spots";
 import type { SpotSummary } from "@/server/routers/spots";
 import {
   Box,
@@ -13,7 +12,6 @@ import {
   UnstyledButton,
   useMantineTheme,
 } from "@mantine/core";
-import { IconCamera, IconDrone } from "@tabler/icons-react";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   countActiveFilters,
@@ -36,9 +34,7 @@ type SpotFilterSheetProps = {
   spots: SpotSummary[];
 };
 
-const GEAR_ICONS: Record<SpotGear, typeof IconCamera> = { camera: IconCamera, drone: IconDrone };
-
-// Bottom sheet for filtering the map by posted, reels, weather, status and gear.
+// Bottom sheet for filtering the map by posted, reels, weather and status.
 // Choices are drafts until "Show N spots" applies them.
 export function SpotFilterSheet({
   opened,
@@ -120,15 +116,6 @@ function FilterSheetBody({
     }));
   }
 
-  function toggleGear(gear: SpotGear) {
-    setDraft((current) => ({
-      ...current,
-      gear: current.gear.includes(gear)
-        ? current.gear.filter((value) => value !== gear)
-        : [...current.gear, gear],
-    }));
-  }
-
   const idle = {
     backgroundColor: theme.colors.teal[5],
     border: `1px solid ${theme.colors.teal[4]}`,
@@ -199,44 +186,6 @@ function FilterSheetBody({
             value={draft.status}
             onChange={(status) => setDraft((current) => ({ ...current, status }))}
           />
-        </FilterSection>
-
-        <FilterSection label="Gear">
-          <SimpleGrid cols={2} spacing={8}>
-            {SPOT_GEAR_OPTIONS.map((option) => {
-              const isOn = draft.gear.includes(option.value);
-              const Icon = GEAR_ICONS[option.value];
-              return (
-                <UnstyledButton
-                  key={option.value}
-                  aria-pressed={isOn}
-                  onClick={() => toggleGear(option.value)}
-                  h={56}
-                  fz="md"
-                  fw={700}
-                  c="teal.0"
-                  bg="teal.5"
-                  style={{
-                    borderRadius: 10,
-                    border: isOn
-                      ? `1.5px solid ${theme.colors.amber[5]}`
-                      : `1px solid ${theme.colors.teal[4]}`,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 8,
-                  }}
-                >
-                  <Icon
-                    size={20}
-                    color={isOn ? theme.colors.amber[5] : theme.colors.teal[1]}
-                    aria-hidden
-                  />
-                  {option.label}
-                </UnstyledButton>
-              );
-            })}
-          </SimpleGrid>
         </FilterSection>
       </Stack>
 

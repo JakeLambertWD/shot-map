@@ -8,7 +8,6 @@ import {
   MAX_SPOT_REELS,
   PHOTO_KINDS,
   REEL_KINDS,
-  SPOT_GEAR,
   SPOT_STATUSES,
 } from "@/lib/photo-spots";
 import { del } from "@vercel/blob";
@@ -26,7 +25,6 @@ const spotSummarySchema = z.object({
   latitude: z.number(),
   longitude: z.number(),
   status: z.enum(SPOT_STATUSES),
-  gear: z.enum(SPOT_GEAR),
   tags: z.array(z.string()),
   posted: z.boolean(),
   coverImageUrl: z.string().nullable(),
@@ -98,7 +96,6 @@ const spotDetailsInputSchema = z.object({
   title: z.string().trim().min(1).max(120),
   postcode: z.string().trim().max(10),
   status: z.enum(SPOT_STATUSES),
-  gear: z.enum(SPOT_GEAR),
   tags: z.array(z.string().trim().min(1).max(40)).max(MAX_SPOT_TAGS),
   posted: z.boolean(),
 });
@@ -253,7 +250,6 @@ export const spotsRouter = router({
         "s.latitude",
         "s.longitude",
         "s.status",
-        "s.gear",
         "s.tags",
         "s.posted",
         "cover.image_url as coverImageUrl",
@@ -291,7 +287,6 @@ export const spotsRouter = router({
           "latitude",
           "longitude",
           "status",
-          "gear",
           "tags",
           "posted",
         ])
@@ -376,7 +371,6 @@ export const spotsRouter = router({
             latitude: input.latitude,
             longitude: input.longitude,
             status: input.status,
-            gear: input.gear,
             tags: input.tags,
             posted: false,
           })
@@ -466,10 +460,27 @@ export const spotsRouter = router({
           title: input.title,
           postcode: input.postcode.toUpperCase() || null,
           status: input.status,
-          gear: input.gear,
           tags: input.tags,
           posted: input.posted,
         })
+        .where("id", "=", input.id)
+        .returning("id")
+        .executeTakeFirst();
+
+      if (!updated) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Spot not found." });
+      }
+    }),
+
+  // Changes just the weather, from the spot page without opening the edit form.
+  updateTags: publicProcedure
+    .input(spotDetailsInputSchema.pick({ tags: true }).extend({ id: z.uuid() }))
+    .mutation(async ({ input }) => {
+      assertCanEdit();
+
+      const updated = await getDb()
+        .updateTable("photo_spot")
+        .set({ tags: input.tags })
         .where("id", "=", input.id)
         .returning("id")
         .executeTakeFirst();

@@ -7,10 +7,8 @@ import { api } from "@/app/providers";
 import {
   applySpotTitleCase,
   MAX_SPOT_TAGS,
-  SPOT_GEAR_OPTIONS,
   SPOT_POSTED_OPTIONS,
   SPOT_STATUS_OPTIONS,
-  type SpotGear,
   type SpotStatus,
 } from "@/lib/photo-spots";
 import { getPhotoUploadErrorMessage } from "@/lib/upload-spot-photo";
@@ -51,7 +49,6 @@ function EditSpotForm({ spot, formId, onSavingChange, onDone }: EditSpotFormProp
   const [title, setTitle] = useState(spot.title);
   const postcode = spot.postcode ?? "";
   const [status, setStatus] = useState<SpotStatus>(spot.status);
-  const [gear, setGear] = useState<SpotGear>(spot.gear);
   const [posted, setPosted] = useState(spot.posted);
   const [tags, setTags] = useState<string[]>(spot.tags);
   const sortedTags = useSortedSpotTags(spot.tags);
@@ -91,7 +88,6 @@ function EditSpotForm({ spot, formId, onSavingChange, onDone }: EditSpotFormProp
         title,
         postcode,
         status,
-        gear,
         tags,
         posted,
       });
@@ -137,8 +133,6 @@ function EditSpotForm({ spot, formId, onSavingChange, onDone }: EditSpotFormProp
           value={status}
           onChange={setStatus}
         />
-
-        <SpotToggle label="Gear" options={SPOT_GEAR_OPTIONS} value={gear} onChange={setGear} />
 
         <SpotToggle
           label="Posted"

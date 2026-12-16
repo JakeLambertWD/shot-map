@@ -9,8 +9,6 @@ import { SpotPhotoTab } from "./SpotPhotoTab";
 
 type ShowcaseCarouselsProps = {
   spot: SpotDetail;
-  // Status badge and gear, shown with the weather under the first carousel.
-  labels: ReactNode;
   // Shown under the carousels.
   children?: ReactNode;
 };
@@ -18,7 +16,7 @@ type ShowcaseCarouselsProps = {
 // The Carousel tab: the spot's carousel of photos under a header with its photo count and
 // Instagram inspo link. A spot that still has more than one carousel from before shows each
 // with its title and menu, so the extras can be deleted.
-export function ShowcaseCarousels({ spot, labels, children }: ShowcaseCarouselsProps) {
+export function ShowcaseCarousels({ spot, children }: ShowcaseCarouselsProps) {
   const [onlyCarousel] = spot.carousels;
 
   if (spot.carousels.length === 1) {
@@ -36,7 +34,7 @@ export function ShowcaseCarousels({ spot, labels, children }: ShowcaseCarouselsP
           photos={onlyCarousel.photos}
           kind="showcase"
           carouselId={onlyCarousel.id}
-          labels={labels}
+          showWeather
         >
           {children}
         </SpotPhotoTab>
@@ -51,7 +49,7 @@ export function ShowcaseCarousels({ spot, labels, children }: ShowcaseCarouselsP
           key={carousel.id ?? "placeholder"}
           spot={spot}
           carousel={carousel}
-          labels={index === 0 ? labels : undefined}
+          showWeather={index === 0}
           canDelete={spot.carousels.length > 1}
         />
       ))}

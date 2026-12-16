@@ -1,7 +1,6 @@
 "use client";
 
 import { api } from "@/app/providers";
-import { getSpotGearOption } from "@/lib/photo-spots";
 import {
   ActionIcon,
   Button,
@@ -79,16 +78,6 @@ export function SpotDetail({ spotId, initialTab, from }: SpotDetailProps) {
 
   const spot = spotQuery.data;
 
-  const gear = getSpotGearOption(spot.gear);
-  // Gear leads the weather emoji row under the photos; the status sits on the photo itself.
-  const spotLabels = (
-    <>
-      <span role="img" aria-label={gear.label} title={gear.label}>
-        {gear.emoji}
-      </span>
-    </>
-  );
-
   return (
     <Container size="30rem" px={0} pb="xxl" w="100%">
       <Group justify="space-between" wrap="nowrap" px="xs" my="sm">
@@ -116,16 +105,11 @@ export function SpotDetail({ spotId, initialTab, from }: SpotDetailProps) {
         <ContentTabChips spot={spot} value={activeTab} />
 
         <Tabs.Panel value="showcase">
-          <ShowcaseCarousels spot={spot} labels={spotLabels} />
+          <ShowcaseCarousels spot={spot} />
         </Tabs.Panel>
 
         <Tabs.Panel value="creator">
-          <SpotPhotoTab
-            spot={spot}
-            photos={spot.creatorPhotos}
-            kind="creator"
-            labels={spotLabels}
-          />
+          <SpotPhotoTab spot={spot} photos={spot.creatorPhotos} kind="creator" showWeather />
         </Tabs.Panel>
 
         {/* Every reel type's ideas together, each with a type pill. */}

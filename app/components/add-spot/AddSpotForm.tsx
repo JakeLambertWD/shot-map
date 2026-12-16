@@ -3,14 +3,11 @@
 import { api } from "@/app/providers";
 import {
   applySpotTitleCase,
-  DEFAULT_SPOT_GEAR,
   DEFAULT_SPOT_STATUS,
   formatSpotTitle,
   MAX_SPOT_PHOTOS,
   MAX_SPOT_TAGS,
-  SPOT_GEAR_OPTIONS,
   SPOT_STATUS_OPTIONS,
-  type SpotGear,
   type SpotStatus,
 } from "@/lib/photo-spots";
 import { findNearestPostcode } from "@/lib/postcodes";
@@ -73,7 +70,6 @@ export function AddSpotForm({
   const [titleError, setTitleError] = useState<string | null>(null);
   const [postcode, setPostcode] = useState("");
   const [status, setStatus] = useState<SpotStatus>(DEFAULT_SPOT_STATUS);
-  const [gear, setGear] = useState<SpotGear>(DEFAULT_SPOT_GEAR);
   const [tags, setTags] = useState<string[]>([]);
   const [photos, setPhotos] = useState<DraftPhoto[]>([]);
   const [reels, setReels] = useState<DraftReel[]>([]);
@@ -174,7 +170,6 @@ export function AddSpotForm({
         latitude: location.latitude,
         longitude: location.longitude,
         status,
-        gear,
         tags,
         photos: uploadedPhotos,
         reels: reels
@@ -221,8 +216,6 @@ export function AddSpotForm({
           value={status}
           onChange={setStatus}
         />
-
-        <SpotToggle label="Gear" options={SPOT_GEAR_OPTIONS} value={gear} onChange={setGear} />
 
         <MultiSelect
           size="md"

@@ -1,4 +1,4 @@
-import { REEL_KINDS, SHORTLIST_CONTENT, SPOT_GEAR, SPOT_LISTS } from "@/lib/photo-spots";
+import { REEL_KINDS, SHORTLIST_CONTENT, SPOT_LISTS } from "@/lib/photo-spots";
 import { TRPCError } from "@trpc/server";
 import { sql } from "kysely";
 import { z } from "zod";
@@ -11,7 +11,6 @@ const listSpotSchema = z.object({
   postcode: z.string().nullable(),
   latitude: z.number(),
   longitude: z.number(),
-  gear: z.enum(SPOT_GEAR),
   // Weather the spot suits, as on the map.
   tags: z.array(z.string()),
   coverImageUrl: z.string().nullable(),
@@ -42,7 +41,6 @@ export const spotListsRouter = router({
         "s.postcode",
         "s.latitude",
         "s.longitude",
-        "s.gear",
         "s.tags",
         "u.content",
         "u.shot",

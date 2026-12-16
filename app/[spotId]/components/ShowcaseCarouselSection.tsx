@@ -17,14 +17,15 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { IconChevronDown, IconDots, IconPencil, IconTrash } from "@tabler/icons-react";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { CarouselInstagramLink } from "./CarouselInstagramLink";
 import { SpotPhotoTab } from "./SpotPhotoTab";
 
 type ShowcaseCarouselSectionProps = {
   spot: SpotDetail;
   carousel: SpotCarousel;
-  labels?: ReactNode;
+  // The weather row shows under the first carousel only.
+  showWeather?: boolean;
   canDelete: boolean;
 };
 
@@ -33,7 +34,7 @@ type ShowcaseCarouselSectionProps = {
 export function ShowcaseCarouselSection({
   spot,
   carousel,
-  labels,
+  showWeather,
   canDelete,
 }: ShowcaseCarouselSectionProps) {
   const utils = api.useUtils();
@@ -153,7 +154,7 @@ export function ShowcaseCarouselSection({
           photos={carousel.photos}
           kind="showcase"
           carouselId={carouselId}
-          labels={labels}
+          showWeather={showWeather}
         />
       </Collapse>
 

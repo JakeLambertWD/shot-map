@@ -1,9 +1,4 @@
-import {
-  SPOT_GEAR_OPTIONS,
-  SPOT_STATUS_OPTIONS,
-  type SpotGear,
-  type SpotStatus,
-} from "@/lib/photo-spots";
+import { SPOT_STATUS_OPTIONS, type SpotStatus } from "@/lib/photo-spots";
 import type { SpotSummary } from "@/server/routers/spots";
 import { SPOT_TAG_EMOJIS, SUGGESTED_SPOT_TAGS } from "../add-spot/AddSpot.constants";
 
@@ -12,8 +7,6 @@ export type SpotFilters = {
   weather: string[];
   // null means any status.
   status: SpotStatus | null;
-  // Empty means any gear.
-  gear: SpotGear[];
   // Spots that have (true) or haven't (false) been posted; null shows both. Defaults to false, so
   // the map leads with spots still to post.
   posted: boolean | null;
@@ -25,7 +18,6 @@ export type SpotFilters = {
 export const EMPTY_SPOT_FILTERS: SpotFilters = {
   weather: [],
   status: null,
-  gear: [],
   posted: false,
   hasReels: null,
 };
@@ -80,7 +72,6 @@ export function countActiveFilters(filters: SpotFilters) {
   return (
     filters.weather.length +
     (filters.status ? 1 : 0) +
-    filters.gear.length +
     (filters.posted === EMPTY_SPOT_FILTERS.posted ? 0 : 1) +
     (filters.hasReels === null ? 0 : 1)
   );
@@ -90,7 +81,6 @@ export function matchesSpotFilters(spot: SpotSummary, filters: SpotFilters) {
   if (filters.posted !== null && spot.posted !== filters.posted) return false;
   if (filters.hasReels !== null && spot.reelCount > 0 !== filters.hasReels) return false;
   if (filters.status && spot.status !== filters.status) return false;
-  if (filters.gear.length > 0 && !filters.gear.includes(spot.gear)) return false;
   if (
     filters.weather.length > 0 &&
     !spot.tags.some((tag) => tag === ANY_WEATHER_TAG || filters.weather.includes(tag))
@@ -112,9 +102,6 @@ export function readStoredFilters(): SpotFilters {
       status: SPOT_STATUS_OPTIONS.some((option) => option.value === parsed.status)
         ? (parsed.status as SpotStatus)
         : null,
-      gear: Array.isArray(parsed.gear)
-        ? parsed.gear.filter((v): v is SpotGear => SPOT_GEAR_OPTIONS.some((o) => o.value === v))
-        : [],
       posted:
         typeof parsed.posted === "boolean" || parsed.posted === null
           ? parsed.posted

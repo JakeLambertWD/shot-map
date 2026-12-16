@@ -18,17 +18,15 @@ import {
 } from "@mantine/core";
 import { IconLayoutGrid, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type UIEvent } from "react";
-import { formatSpotTag, SPOT_TAG_EMOJIS } from "@/app/components/add-spot/AddSpot.constants";
 import { PhotoDots } from "./PhotoDots";
 import { PhotoThumbnails } from "./PhotoThumbnails";
 import { SpotStatusIcon } from "./SpotStatusIcon";
+import { SpotWeatherButton, SpotWeatherEmojis } from "./SpotWeatherButton";
 import styles from "./SpotPhotoCarousel.module.css";
 
 type SpotPhotoCarouselProps = {
   photos: SpotDetail["photos"];
   tags: string[];
-  // Shown at the start of the tag row, e.g. the spot's status badge.
-  tagsLeading?: ReactNode;
   activeIndex: number;
   onActiveIndexChange: (index: number) => void;
   // Shown at the end of the all-photos grid, e.g. an "add photos" button.
@@ -41,12 +39,13 @@ type SpotPhotoCarouselProps = {
   onAdd?: () => void;
   // Given, each photo gets a remove button in its bottom-right corner.
   onRemove?: (photo: SpotDetail["photos"][number]) => void;
+  // Given, a weather button beside the all-photos one opens the weather picker.
+  onEditTags?: () => void;
 };
 
 export function SpotPhotoCarousel({
   photos,
   tags,
-  tagsLeading,
   activeIndex,
   onActiveIndexChange,
   extraThumbnail,
@@ -54,6 +53,7 @@ export function SpotPhotoCarousel({
   status,
   onAdd,
   onRemove,
+  onEditTags,
 }: SpotPhotoCarouselProps) {
   const theme = useMantineTheme();
   const trackRef = useRef<HTMLDivElement>(null);
@@ -90,18 +90,10 @@ export function SpotPhotoCarousel({
     if (index !== activeIndex) onActiveIndexChange(index);
   }
 
-  // Gear and weather emojis.
-  const hasLabels = tags.length > 0 || Boolean(tagsLeading);
-  const labels = hasLabels && (
-    <>
-      {tagsLeading}
-      {tags.map((tag) => (
-        <span key={tag} role="img" aria-label={formatSpotTag(tag)} title={formatSpotTag(tag)}>
-          {SPOT_TAG_EMOJIS[tag] ?? formatSpotTag(tag)}
-        </span>
-      ))}
-    </>
-  );
+  // Weather emojis.
+  const weatherButton = onEditTags && <SpotWeatherButton onClick={onEditTags} />;
+  const hasLabels = tags.length > 0 || Boolean(weatherButton);
+  const labels = hasLabels && <SpotWeatherEmojis tags={tags} />;
   const hasPhotoControls = photos.length > 1 || Boolean(extraThumbnail) || Boolean(onAdd);
 
   function goToPhoto(index: number) {
@@ -266,6 +258,7 @@ export function SpotPhotoCarousel({
             <PhotoDots count={photos.length} activeIndex={activeIndex} />
           </Group>
           <Group justify="flex-end" gap={8} wrap="nowrap">
+            {weatherButton}
             {onAdd && (
               <Button
                 onClick={onAdd}
@@ -357,6 +350,7 @@ export function SpotPhotoCarousel({
       {hasLabels && !hasPhotoControls && (
         <Group gap="sm" wrap="nowrap" px="md" pt="sm" pb={0} fz="xl">
           {labels}
+          {weatherButton}
         </Group>
       )}
     </Box>

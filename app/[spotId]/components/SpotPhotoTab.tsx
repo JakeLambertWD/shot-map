@@ -13,6 +13,8 @@ import { RemoveCreatorShotSheet } from "./RemoveCreatorShotSheet";
 import { PhotoCaption } from "./PhotoCaption";
 import { SpotPhotoCarousel } from "./SpotPhotoCarousel";
 import { SpotStatusIcon } from "./SpotStatusIcon";
+import { SpotWeatherButton, SpotWeatherEmojis } from "./SpotWeatherButton";
+import { SpotWeatherSheet } from "./SpotWeatherSheet";
 
 type SpotPhotoTabProps = {
   spot: SpotDetail;
@@ -20,8 +22,8 @@ type SpotPhotoTabProps = {
   kind: PhotoKind;
   // Showcase only: the carousel new photos are added to.
   carouselId?: string | null;
-  // Status badge and gear, shown at the start of the weather row. Left out, the row is hidden.
-  labels?: ReactNode;
+  // Shows the status on the photos and the weather row under them.
+  showWeather?: boolean;
   // Shown under the photo note, e.g. editing notes.
   children?: ReactNode;
 };
@@ -32,7 +34,7 @@ export function SpotPhotoTab({
   photos: savedPhotos,
   kind,
   carouselId,
-  labels,
+  showWeather = false,
   children,
 }: SpotPhotoTabProps) {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -81,6 +83,11 @@ export function SpotPhotoTab({
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
   const [photoToRemove, setPhotoToRemove] = useState<SpotDetail["photos"][number] | null>(null);
 
+  // The weather button in the weather row opens the weather picker.
+  const canEditWeather = showWeather && CAN_EDIT_SPOTS;
+  const [isWeatherOpen, setIsWeatherOpen] = useState(false);
+  const openWeather = canEditWeather ? () => setIsWeatherOpen(true) : undefined;
+
   const addPhotosTile = CAN_EDIT_SPOTS && !usesLibrary && (
     <AddPhotosTile
       spotId={spot.id}
@@ -99,15 +106,15 @@ export function SpotPhotoTab({
       {photos.length > 0 ? (
         <SpotPhotoCarousel
           photos={photos}
-          tags={labels ? spot.tags : []}
-          tagsLeading={labels}
-          status={labels ? spot.status : undefined}
+          tags={showWeather ? spot.tags : []}
+          status={showWeather ? spot.status : undefined}
           activeIndex={photoIndex}
           onActiveIndexChange={setActiveIndex}
           extraThumbnail={addPhotosTile}
           onReorder={CAN_EDIT_SPOTS ? handleReorder : undefined}
           onAdd={usesLibrary ? () => setIsLibraryOpen(true) : undefined}
           onRemove={usesLibrary ? setPhotoToRemove : undefined}
+          onEditTags={openWeather}
         />
       ) : (
         <>
@@ -155,6 +162,15 @@ export function SpotPhotoTab({
         />
       )}
 
+      {canEditWeather && (
+        <SpotWeatherSheet
+          spotId={spot.id}
+          tags={spot.tags}
+          opened={isWeatherOpen}
+          onClose={() => setIsWeatherOpen(false)}
+        />
+      )}
+
       {CAN_EDIT_SPOTS && kind === "editing" && (
         <Box px="md" pt="sm">
           <AddFromShowcaseSelect
@@ -179,10 +195,11 @@ export function SpotPhotoTab({
       )}
 
       <Stack gap="lg" px="md" pt="sm">
-        {photos.length === 0 && labels && (
+        {photos.length === 0 && showWeather && (
           <Group gap="sm" wrap="nowrap" fz="xl">
             <SpotStatusIcon status={spot.status} />
-            {labels}
+            <SpotWeatherEmojis tags={spot.tags} />
+            {openWeather && <SpotWeatherButton onClick={openWeather} />}
           </Group>
         )}
 

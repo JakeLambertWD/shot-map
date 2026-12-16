@@ -1,17 +1,14 @@
 import { formatSpotTag, SPOT_TAG_EMOJIS } from "@/app/components/add-spot/AddSpot.constants";
-import { getSpotGearOption, type ShortlistContent, type SpotGear } from "@/lib/photo-spots";
+import type { ShortlistContent } from "@/lib/photo-spots";
 import { IconCamera, IconVideo, type Icon } from "@tabler/icons-react";
 
-// A card's emoji labels, as on the spot page: a drone when it's shot by drone (camera is the
-// norm), then the weather and times of day it suits. A tag without an emoji shows its name.
-export function getSpotLabels(spot: { gear: SpotGear; tags: string[] }) {
-  const tags = spot.tags.map((tag) => ({
+// A card's emoji labels, as on the spot page: the weather and times of day it suits. A tag
+// without an emoji shows its name.
+export function getSpotLabels(spot: { tags: string[] }) {
+  return spot.tags.map((tag) => ({
     label: formatSpotTag(tag),
     emoji: SPOT_TAG_EMOJIS[tag] ?? null,
   }));
-  if (spot.gear !== "drone") return tags;
-  const { label, emoji } = getSpotGearOption(spot.gear);
-  return [{ label, emoji }, ...tags];
 }
 
 // Whether a spot's name or postcode contains the picker's search, ignoring case.
