@@ -9,6 +9,7 @@ import {
   Button,
   Collapse,
   Group,
+  Modal,
   Paper,
   Stack,
   Switch,
@@ -46,6 +47,7 @@ export function ReelCard({ spotId, reel, expanded, onToggle, showType }: ReelCar
   // The creator being edited, without its @; null when it isn't being edited.
   const [creatorDraft, setCreatorDraft] = useState<string | null>(null);
   const [linkSheetOpen, setLinkSheetOpen] = useState(false);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
   const refresh = () => utils.reels.list.invalidate({ spotId });
   const closeEditor = { onSuccess: async () => (await refresh(), setClipEditing(null)) };
@@ -122,10 +124,6 @@ export function ReelCard({ spotId, reel, expanded, onToggle, showType }: ReelCar
     const savedCreator = reel.creator?.replace(/^@/, "") ?? "";
     if (creatorDraft.trim() === savedCreator) return setCreatorDraft(null);
     setCreator.mutate({ id: reel.id, creator: creatorDraft });
-  }
-
-  function confirmDeleteReel() {
-    if (window.confirm(`Delete “${reel.title}” and its clips?`)) deleteReel.mutate({ id: reel.id });
   }
 
   return (
@@ -312,8 +310,7 @@ export function ReelCard({ spotId, reel, expanded, onToggle, showType }: ReelCar
                 variant="subtle"
                 color="red.5"
                 size="compact-sm"
-                onClick={confirmDeleteReel}
-                loading={deleteReel.isPending}
+                onClick={() => setIsConfirmingDelete(true)}
               >
                 Delete reel
               </Button>
@@ -331,6 +328,43 @@ export function ReelCard({ spotId, reel, expanded, onToggle, showType }: ReelCar
           onSave={(instagramUrl) => setInstagramUrl.mutateAsync({ id: reel.id, instagramUrl })}
         />
       )}
+
+      <Modal
+        opened={isConfirmingDelete}
+        onClose={() => setIsConfirmingDelete(false)}
+        title="Delete this reel?"
+        centered
+      >
+        <Stack gap="md">
+          <Text fz="sm">
+            <strong>{reel.title}</strong>
+            {reel.clips.length > 0 &&
+              ` and its ${reel.clips.length} ${reel.clips.length === 1 ? "clip" : "clips"}`}{" "}
+            will be removed. This can&apos;t be undone.
+          </Text>
+          {deleteReel.error && (
+            <Text fz="sm" c="red.5" role="alert">
+              {deleteReel.error.message}
+            </Text>
+          )}
+          <Group justify="flex-end" gap="sm">
+            <Button
+              variant="default"
+              onClick={() => setIsConfirmingDelete(false)}
+              disabled={deleteReel.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              color="red"
+              loading={deleteReel.isPending}
+              onClick={() => deleteReel.mutate({ id: reel.id })}
+            >
+              Delete reel
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Paper>
   );
 }
