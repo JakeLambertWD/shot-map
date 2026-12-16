@@ -9,8 +9,11 @@ const PHOTON_URL = "https://photon.komoot.io/api/";
 const PHOTON_TIMEOUT_MS = 5000;
 const MAX_RESULTS = 6;
 
-// Results are ranked towards central London, but anywhere can still be found.
-const SEARCH_BIAS = { latitude: 51.5074, longitude: -0.1278 } as const;
+// Results lean towards central London, but anywhere can still be found. The bias zoom sets how
+// far the lean reaches: at Photon's default (16) it's so strong that "Paris" only finds London
+// shops and streets; at 6 it's regional, so London still wins ties but other countries' places
+// come first when they're the better match.
+const SEARCH_BIAS = { latitude: 51.5074, longitude: -0.1278, zoom: 6 } as const;
 
 const UK_POSTCODE_PATTERN = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
 
@@ -80,6 +83,7 @@ async function searchPhoton(query: string) {
   url.searchParams.set("lang", "en");
   url.searchParams.set("lat", String(SEARCH_BIAS.latitude));
   url.searchParams.set("lon", String(SEARCH_BIAS.longitude));
+  url.searchParams.set("zoom", String(SEARCH_BIAS.zoom));
 
   const response = await fetch(url, {
     headers: { "User-Agent": "photography-portfolio photo spots map" },
