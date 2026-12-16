@@ -21,9 +21,15 @@ import Link from "next/link";
 import { useState } from "react";
 import { SPOT_LIST_PAGES } from "../SpotLists.constants";
 import { useSpotList } from "../useSpotList";
+import { FilmerFilterButton } from "@/app/reels/components/FilmerFilterButton";
 import { AddShortlistSpotsModal } from "./AddShortlistSpotsModal";
 import { ShortlistContentModal } from "./ShortlistContentModal";
-import { isInShortlistTab, SHORTLIST_TABS, type ShortlistTab } from "./Shortlist.constants";
+import {
+  isInShortlistTab,
+  needsFilmer,
+  SHORTLIST_TABS,
+  type ShortlistTab,
+} from "./Shortlist.constants";
 import { ShortlistSpotCard } from "./ShortlistSpotCard";
 
 type ShortlistSpotsProps = {
@@ -43,8 +49,10 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
   // The spot being added to Today, while what it's shot for there is chosen.
   const [addingToToday, setAddingToToday] = useState<{ id: string; title: string } | null>(null);
   const { isPending, isError, error } = shortlist.list;
-  const { spots } = shortlist;
   const [activeTab, setActiveTab] = useState<ShortlistTab>("all");
+  // Only spots with reels needing a filmer.
+  const [onlyNeedsFilmer, setOnlyNeedsFilmer] = useState(false);
+  const spots = onlyNeedsFilmer ? shortlist.spots.filter(needsFilmer) : shortlist.spots;
   const [isAdding, setIsAdding] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -106,20 +114,25 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
         <Title order={1} fz="lg" c="teal.0">
           {page.label}
         </Title>
-        {CAN_EDIT_SPOTS ? (
-          <ActionIcon
-            aria-label={`Add spots to ${page.label}`}
-            onClick={() => setIsAdding(true)}
-            size={44}
-            variant="transparent"
-          >
-            <Center w={32} h={32} bg="amber.5" style={{ borderRadius: 16 }}>
-              <IconPlus size={18} stroke={2.8} color="var(--mantine-color-teal-9)" />
-            </Center>
-          </ActionIcon>
-        ) : (
-          <Box w={44} />
-        )}
+        <Group gap={0} wrap="nowrap">
+          {shortlist.spots.length > 0 && (
+            <FilmerFilterButton isOn={onlyNeedsFilmer} onChange={setOnlyNeedsFilmer} />
+          )}
+          {CAN_EDIT_SPOTS ? (
+            <ActionIcon
+              aria-label={`Add spots to ${page.label}`}
+              onClick={() => setIsAdding(true)}
+              size={44}
+              variant="transparent"
+            >
+              <Center w={32} h={32} bg="amber.5" style={{ borderRadius: 16 }}>
+                <IconPlus size={18} stroke={2.8} color="var(--mantine-color-teal-9)" />
+              </Center>
+            </ActionIcon>
+          ) : (
+            <Box w={44} />
+          )}
+        </Group>
       </Group>
 
       {isPending ? (
@@ -130,7 +143,7 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
         <Text c="red.5" px="md" role="alert">
           {error.message}
         </Text>
-      ) : spots.length === 0 ? (
+      ) : shortlist.spots.length === 0 ? (
         <Stack mih="60vh" align="center" justify="center" gap="sm" px="xl" ta="center">
           <EmptyIcon size={40} stroke={1.5} color="var(--mantine-color-teal-2)" />
           <Text fw={700} c="teal.0">
@@ -172,7 +185,9 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
               <Tabs.Panel key={tab.id} value={tab.id}>
                 {tabSpots.length === 0 ? (
                   <Center px="lg" pt="xl" fz="sm" c="teal.1" ta="center">
-                    No {tab.label.toLowerCase()} on {page.label} yet
+                    {onlyNeedsFilmer
+                      ? `No ${tab.label.toLowerCase()} on ${page.label} need a filmer`
+                      : `No ${tab.label.toLowerCase()} on ${page.label} yet`}
                   </Center>
                 ) : (
                   <Box px="md" pt={4}>
@@ -185,7 +200,7 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
                       posts={tabSpots}
                       // Only the full list can be reordered, so a narrowed list never saves a
                       // partial order.
-                      canReorder={CAN_EDIT_SPOTS && tab.id === "all"}
+                      canReorder={CAN_EDIT_SPOTS && tab.id === "all" && !onlyNeedsFilmer}
                       onReorder={shortlist.saveOrder}
                       renderPost={(spot, number, dragHandle) => (
                         <ShortlistSpotCard
@@ -226,7 +241,7 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
           listLabel={page.label}
           opened={isAdding}
           onClose={() => setIsAdding(false)}
-          shortlistSpotIds={spots.map((spot) => spot.id)}
+          shortlistSpotIds={shortlist.spots.map((spot) => spot.id)}
           onAdd={async (spotId, content) => {
             await shortlist.add(spotId, content);
           }}

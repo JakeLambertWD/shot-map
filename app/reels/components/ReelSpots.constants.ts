@@ -9,7 +9,9 @@ export function formatReelCount(count: number) {
 }
 
 // A spot's reel types in the reel type menu's order.
-export function sortKindCounts(kinds: ReelSpot["kinds"]): ReelKindCount[] {
+export function sortKindCounts(
+  kinds: Pick<ReelSpot["kinds"][number], "kind" | "count">[],
+): ReelKindCount[] {
   return REEL_TYPE_KINDS.flatMap((kind) =>
     kinds.filter((row) => row.kind === kind).map(({ count }) => ({ kind, count })),
   );
@@ -58,6 +60,34 @@ export function storeSearch(search: string | null) {
   } catch {
     // Not remembering the search is fine.
   }
+}
+
+export const REEL_SPOTS_FILMER_STORAGE_KEY = "reel-spots-filmer";
+
+// Whether the Reels page was showing only spots needing a filmer, in this browser tab.
+export function readStoredFilmerFilter(): boolean {
+  try {
+    return (
+      typeof window !== "undefined" &&
+      sessionStorage.getItem(REEL_SPOTS_FILMER_STORAGE_KEY) === "true"
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function storeFilmerFilter(isOn: boolean) {
+  try {
+    if (isOn) sessionStorage.setItem(REEL_SPOTS_FILMER_STORAGE_KEY, "true");
+    else sessionStorage.removeItem(REEL_SPOTS_FILMER_STORAGE_KEY);
+  } catch {
+    // Not remembering the filter is fine.
+  }
+}
+
+// Whether a spot has a reel needing a filmer, on the given tab (all types, or one).
+export function needsFilmerOnTab(spot: Pick<ReelSpot, "kinds">, tab: ReelSpotsTabId) {
+  return spot.kinds.some((row) => (tab === "all" || row.kind === tab) && row.needsFilmerCount > 0);
 }
 
 // Puts the spots reordered within one tab back into the full order: they keep the places their

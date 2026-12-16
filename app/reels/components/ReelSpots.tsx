@@ -24,14 +24,18 @@ import {
 import { IconChevronLeft, IconMovie, IconSearch, IconX } from "@tabler/icons-react";
 import Link from "next/link";
 import { useState } from "react";
+import { FilmerFilterButton } from "./FilmerFilterButton";
 import { ReelSpotList } from "./ReelSpotList";
 import {
   isReelSpotsTabId,
   matchesCreatorSearch,
   mergeTabOrder,
+  needsFilmerOnTab,
+  readStoredFilmerFilter,
   readStoredSearch,
   readStoredTab,
   REEL_SPOTS_TAB_STORAGE_KEY,
+  storeFilmerFilter,
   storeSearch,
   type ReelSpotsTabId,
 } from "./ReelSpots.constants";
@@ -49,7 +53,16 @@ export function ReelSpots() {
   // The creator search; null while it's closed. Like the tab, it's still there on coming back
   // from a spot.
   const [search, setSearchState] = useState<string | null>(readStoredSearch);
+  // Only spots with reels needing a filmer. Also kept on coming back from a spot.
+  const [onlyNeedsFilmer, setOnlyNeedsFilmerState] = useState(readStoredFilmerFilter);
+  // Searching or filtering shows only some spots, so dragging waits until both are cleared.
   const isSearching = Boolean(search?.trim());
+  const isNarrowed = isSearching || onlyNeedsFilmer;
+
+  function setOnlyNeedsFilmer(next: boolean) {
+    setOnlyNeedsFilmerState(next);
+    storeFilmerFilter(next);
+  }
 
   function setSearch(next: string | null) {
     setSearchState(next);
@@ -109,7 +122,9 @@ export function ReelSpots() {
     activeTab === "all"
       ? allSpots
       : allSpots.filter((spot) => spot.kinds.some((row) => row.kind === activeTab))
-  ).filter((spot) => matchesCreatorSearch(spot, search ?? ""));
+  )
+    .filter((spot) => matchesCreatorSearch(spot, search ?? ""))
+    .filter((spot) => !onlyNeedsFilmer || needsFilmerOnTab(spot, activeTab));
   const tabReelCount = tabs.find((tab) => tab.id === activeTab)?.count ?? 0;
 
   return (
@@ -129,15 +144,18 @@ export function ReelSpots() {
           Reels
         </Title>
         {allSpots.length > 0 ? (
-          <ActionIcon
-            aria-label={search === null ? "Search by creator" : "Close search"}
-            onClick={toggleSearch}
-            variant="subtle"
-            color="teal.0"
-            size={44}
-          >
-            {search === null ? <IconSearch size={22} /> : <IconX size={22} />}
-          </ActionIcon>
+          <Group gap={0} wrap="nowrap">
+            <FilmerFilterButton isOn={onlyNeedsFilmer} onChange={setOnlyNeedsFilmer} />
+            <ActionIcon
+              aria-label={search === null ? "Search by creator" : "Close search"}
+              onClick={toggleSearch}
+              variant="subtle"
+              color="teal.0"
+              size={44}
+            >
+              {search === null ? <IconSearch size={22} /> : <IconX size={22} />}
+            </ActionIcon>
+          </Group>
         ) : (
           <Box w={44} />
         )}
@@ -195,23 +213,24 @@ export function ReelSpots() {
           <Tabs.Panel value={activeTab}>
             {tabSpots.length === 0 ? (
               <Center h={120} mx="md" bg="teal.7" bdrs="md" c="teal.1" fz="sm" ta="center" px="md">
-                {isSearching
-                  ? "No reels from that creator"
-                  : activeTab === "all"
-                    ? "No reel ideas yet"
-                    : REEL_KIND_COPY[activeTab].emptyText}
+                {onlyNeedsFilmer && !isSearching
+                  ? "No reels here need a filmer"
+                  : isSearching
+                    ? "No reels from that creator"
+                    : activeTab === "all"
+                      ? "No reel ideas yet"
+                      : REEL_KIND_COPY[activeTab].emptyText}
               </Center>
             ) : (
               <>
                 <Text fz="sm" c="teal.1" px="md" pb="sm">
                   {tabSpots.length} {tabSpots.length === 1 ? "spot" : "spots"}
-                  {!isSearching &&
+                  {!isNarrowed &&
                     ` · ${tabReelCount} reel ${tabReelCount === 1 ? "idea" : "ideas"}`}
                 </Text>
                 <ReelSpotList
                   spots={tabSpots}
-                  // A search shows only some spots, so dragging waits until it's cleared.
-                  canReorder={CAN_EDIT_SPOTS && !isSearching}
+                  canReorder={CAN_EDIT_SPOTS && !isNarrowed}
                   onReorder={(tabIds) =>
                     saveSpotOrder(
                       mergeTabOrder(

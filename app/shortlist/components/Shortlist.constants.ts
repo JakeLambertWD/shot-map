@@ -51,6 +51,11 @@ export function getShortlistContentOption(content: ShortlistContent) {
   );
 }
 
+// Whether a card shows the filmer pill: its reels need a filmer and it's being shot for a reel.
+export function needsFilmer(spot: { content: ShortlistContent; needsFilmerCount: number }) {
+  return spot.content !== "carousel" && spot.needsFilmerCount > 0;
+}
+
 // The page's tabs. A spot shot for both shows under Carousels and Reels.
 export const SHORTLIST_TABS = [
   { id: "all", label: "All" },

@@ -44,7 +44,10 @@ const reelSpotSchema = z.object({
   needsFilmerCount: z.number(),
   // The Instagram creators its reel ideas came from, e.g. "@someone", for searching.
   creators: z.array(z.string()),
-  kinds: z.array(z.object({ kind: z.enum(REEL_KINDS), count: z.number() })),
+  // Per type: how many reels, and how many of those need a filmer.
+  kinds: z.array(
+    z.object({ kind: z.enum(REEL_KINDS), count: z.number(), needsFilmerCount: z.number() }),
+  ),
 });
 
 export type SpotReel = z.infer<typeof reelSchema>;
@@ -196,12 +199,16 @@ export const reelsRouter = router({
 
     const spots = spotRows.map((spot) => {
       const rows = countRows.filter((row) => row.spotId === spot.id);
-      const kinds = rows.map(({ kind, count }) => ({ kind, count }));
+      const kinds = rows.map(({ kind, count, needsFilmerCount }) => ({
+        kind,
+        count,
+        needsFilmerCount,
+      }));
       return {
         ...spot,
         kinds,
         reelCount: kinds.reduce((total, { count }) => total + count, 0),
-        needsFilmerCount: rows.reduce((total, row) => total + row.needsFilmerCount, 0),
+        needsFilmerCount: kinds.reduce((total, row) => total + row.needsFilmerCount, 0),
         creators: creatorRows.flatMap((row) =>
           row.spotId === spot.id && row.creator ? [row.creator] : [],
         ),

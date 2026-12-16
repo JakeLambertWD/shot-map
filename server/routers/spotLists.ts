@@ -20,6 +20,8 @@ const listSpotSchema = z.object({
   shot: z.boolean(),
   // How many reel ideas of each type it has. Trial Reels aren't counted, as on the Reels page.
   reelKinds: z.array(z.object({ kind: z.enum(REEL_KINDS), count: z.number() })),
+  // How many of those reels need someone else to film them.
+  needsFilmerCount: z.number(),
 });
 
 export type ListSpot = z.infer<typeof listSpotSchema>;
@@ -65,6 +67,9 @@ export const spotListsRouter = router({
         "r.spot_id as spotId",
         "r.kind",
         eb.cast<number>(eb.fn.countAll(), "integer").as("count"),
+        eb
+          .cast<number>(eb.fn.countAll().filterWhere("r.needs_filmer", "=", true), "integer")
+          .as("needsFilmerCount"),
       ])
       .where("u.list", "=", input.list)
       .where("r.kind", "!=", "pov")
@@ -72,12 +77,14 @@ export const spotListsRouter = router({
       .execute();
 
     const [rows, kindRows] = await Promise.all([spotRows, reelKindRows]);
-    const spots = rows.map((spot) => ({
-      ...spot,
-      reelKinds: kindRows
-        .filter((row) => row.spotId === spot.id)
-        .map(({ kind, count }) => ({ kind, count })),
-    }));
+    const spots = rows.map((spot) => {
+      const spotKindRows = kindRows.filter((row) => row.spotId === spot.id);
+      return {
+        ...spot,
+        reelKinds: spotKindRows.map(({ kind, count }) => ({ kind, count })),
+        needsFilmerCount: spotKindRows.reduce((total, row) => total + row.needsFilmerCount, 0),
+      };
+    });
 
     return z.array(listSpotSchema).parse(spots);
   }),

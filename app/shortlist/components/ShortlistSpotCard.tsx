@@ -7,6 +7,7 @@ import {
   UpcomingPostNumber,
   type UpcomingPostDragHandle,
 } from "@/app/captured/components/UpcomingPostNumber";
+import { NeedsFilmerPill } from "@/app/reels/components/NeedsFilmerPill";
 import { ReelKindPill } from "@/app/reels/components/ReelKindPill";
 import { sortKindCounts } from "@/app/reels/components/ReelSpots.constants";
 import { CAN_EDIT_SPOTS, type ShortlistContent, type SpotListId } from "@/lib/photo-spots";
@@ -25,7 +26,7 @@ import {
 import { IconCalendarEvent, IconDots, IconPhoto, IconTrash } from "@tabler/icons-react";
 import Link from "next/link";
 import { SPOT_LIST_PAGES } from "../SpotLists.constants";
-import { getSpotLabels } from "./Shortlist.constants";
+import { getSpotLabels, needsFilmer } from "./Shortlist.constants";
 import { ShortlistContentMenu } from "./ShortlistContentMenu";
 import classes from "./ShortlistSpots.module.css";
 
@@ -157,6 +158,7 @@ export function ShortlistSpotCard({
               {reelKinds.map((kindCount) => (
                 <ReelKindPill key={kindCount.kind} {...kindCount} />
               ))}
+              {needsFilmer(spot) && <NeedsFilmerPill count={spot.needsFilmerCount} />}
             </Group>
           )}
         </Stack>
