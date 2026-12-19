@@ -145,6 +145,12 @@ export const spotListsRouter = router({
       .execute();
   }),
 
+  // Takes every spot off the list.
+  clear: publicProcedure.input(listInput).mutation(async ({ input }) => {
+    assertCanEdit();
+    await getDb().deleteFrom("photo_spot_up_next").where("list", "=", input.list).execute();
+  }),
+
   setContent: publicProcedure
     .input(spotInput.extend({ content: z.enum(SHORTLIST_CONTENT) }))
     .mutation(async ({ input }) => {

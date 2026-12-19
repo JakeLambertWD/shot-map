@@ -23,6 +23,7 @@ import { SPOT_LIST_PAGES } from "../SpotLists.constants";
 import { useSpotList } from "../useSpotList";
 import { FilmerFilterButton } from "@/app/reels/components/FilmerFilterButton";
 import { AddShortlistSpotsModal } from "./AddShortlistSpotsModal";
+import { ClearSpotListModal } from "./ClearSpotListModal";
 import { ShortlistContentModal } from "./ShortlistContentModal";
 import {
   isInShortlistTab,
@@ -54,6 +55,7 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
   const [onlyNeedsFilmer, setOnlyNeedsFilmer] = useState(false);
   const spots = onlyNeedsFilmer ? shortlist.spots.filter(needsFilmer) : shortlist.spots;
   const [isAdding, setIsAdding] = useState(false);
+  const [isConfirmingClear, setIsConfirmingClear] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   async function remove(spotId: string) {
@@ -192,9 +194,22 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
                 ) : (
                   <Box px="md" pt={4}>
                     {list === "today" && (
-                      <Text fz="sm" c="teal.1" pb="sm">
-                        {tabSpots.filter((spot) => spot.shot).length} of {tabSpots.length} shot
-                      </Text>
+                      <Group justify="space-between" wrap="nowrap" pb="sm">
+                        <Text fz="sm" c="teal.1">
+                          {tabSpots.filter((spot) => spot.shot).length} of {tabSpots.length} shot
+                        </Text>
+                        {/* Only on the full list, as it also clears spots a narrowed list hides. */}
+                        {CAN_EDIT_SPOTS && tab.id === "all" && !onlyNeedsFilmer && (
+                          <Button
+                            variant="subtle"
+                            color="red.4"
+                            size="compact-sm"
+                            onClick={() => setIsConfirmingClear(true)}
+                          >
+                            Clear all
+                          </Button>
+                        )}
+                      </Group>
                     )}
                     <UpcomingPostList
                       posts={tabSpots}
@@ -245,6 +260,14 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
           onAdd={async (spotId, content) => {
             await shortlist.add(spotId, content);
           }}
+        />
+      )}
+
+      {CAN_EDIT_SPOTS && list === "today" && (
+        <ClearSpotListModal
+          list={list}
+          opened={isConfirmingClear}
+          onClose={() => setIsConfirmingClear(false)}
         />
       )}
 
