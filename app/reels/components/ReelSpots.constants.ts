@@ -1,19 +1,29 @@
 import { REEL_TYPE_KINDS } from "@/app/[spotId]/components/reels/Reels.constants";
 import type { ReelSpot } from "@/server/routers/reels";
 
-export type ReelKindCount = { kind: (typeof REEL_TYPE_KINDS)[number]; count: number };
+// One pill on a spot's card: how many reels of a type it has that do, or don't, need a filmer.
+export type ReelKindPillData = {
+  kind: (typeof REEL_TYPE_KINDS)[number];
+  count: number;
+  needsFilmer: boolean;
+};
 
 // "1 reel" or "3 reels".
 export function formatReelCount(count: number) {
   return `${count} ${count === 1 ? "reel" : "reels"}`;
 }
 
-// A spot's reel types in the reel type menu's order.
-export function sortKindCounts(
-  kinds: Pick<ReelSpot["kinds"][number], "kind" | "count">[],
-): ReelKindCount[] {
+// A spot's reel types as pills, in the reel type menu's order. A type with some reels that need a
+// filmer and some that don't gets a pill for each, the ones needing a filmer first.
+export function getReelKindPills(kinds: ReelSpot["kinds"]): ReelKindPillData[] {
   return REEL_TYPE_KINDS.flatMap((kind) =>
-    kinds.filter((row) => row.kind === kind).map(({ count }) => ({ kind, count })),
+    kinds
+      .filter((row) => row.kind === kind)
+      .flatMap(({ count, needsFilmerCount }) => [
+        { kind, count: needsFilmerCount, needsFilmer: true },
+        { kind, count: count - needsFilmerCount, needsFilmer: false },
+      ])
+      .filter((pill) => pill.count > 0),
   );
 }
 

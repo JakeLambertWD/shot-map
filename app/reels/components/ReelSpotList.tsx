@@ -8,9 +8,8 @@ import type { ReelSpot } from "@/server/routers/reels";
 import { Group, Stack, Text, UnstyledButton } from "@mantine/core";
 import { IconChevronRight, IconMapPin } from "@tabler/icons-react";
 import Link from "next/link";
-import { NeedsFilmerPill } from "./NeedsFilmerPill";
 import { ReelKindPill } from "./ReelKindPill";
-import { formatReelCount, sortKindCounts } from "./ReelSpots.constants";
+import { formatReelCount, getReelKindPills } from "./ReelSpots.constants";
 
 type ReelSpotListProps = {
   spots: ReelSpot[];
@@ -56,10 +55,9 @@ export function ReelSpotList({ spots, canReorder, onReorder }: ReelSpotListProps
               </Text>
             </Group>
             <Group gap={4}>
-              {sortKindCounts(spot.kinds).map((kindCount) => (
-                <ReelKindPill key={kindCount.kind} {...kindCount} />
+              {getReelKindPills(spot.kinds).map((pill) => (
+                <ReelKindPill key={`${pill.kind}-${pill.needsFilmer}`} {...pill} />
               ))}
-              {spot.needsFilmerCount > 0 && <NeedsFilmerPill count={spot.needsFilmerCount} />}
             </Group>
           </Stack>
 

@@ -18,9 +18,12 @@ const listSpotSchema = z.object({
   content: z.enum(SHORTLIST_CONTENT),
   // Ticked off as shot, on Today.
   shot: z.boolean(),
-  // How many reel ideas of each type it has. Trial Reels aren't counted, as on the Reels page.
-  reelKinds: z.array(z.object({ kind: z.enum(REEL_KINDS), count: z.number() })),
-  // How many of those reels need someone else to film them.
+  // Per type: how many reel ideas it has, and how many of those need a filmer. Trial Reels aren't
+  // counted, as on the Reels page.
+  reelKinds: z.array(
+    z.object({ kind: z.enum(REEL_KINDS), count: z.number(), needsFilmerCount: z.number() }),
+  ),
+  // How many of its reels need someone else to film them, across every type.
   needsFilmerCount: z.number(),
 });
 
@@ -81,7 +84,11 @@ export const spotListsRouter = router({
       const spotKindRows = kindRows.filter((row) => row.spotId === spot.id);
       return {
         ...spot,
-        reelKinds: spotKindRows.map(({ kind, count }) => ({ kind, count })),
+        reelKinds: spotKindRows.map(({ kind, count, needsFilmerCount }) => ({
+          kind,
+          count,
+          needsFilmerCount,
+        })),
         needsFilmerCount: spotKindRows.reduce((total, row) => total + row.needsFilmerCount, 0),
       };
     });

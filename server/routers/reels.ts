@@ -40,8 +40,6 @@ const reelSpotSchema = z.object({
   longitude: z.number(),
   coverImageUrl: z.string().nullable(),
   reelCount: z.number(),
-  // How many of its reels need someone else to film them.
-  needsFilmerCount: z.number(),
   // The Instagram creators its reel ideas came from, e.g. "@someone", for searching.
   creators: z.array(z.string()),
   // Per type: how many reels, and how many of those need a filmer.
@@ -208,7 +206,6 @@ export const reelsRouter = router({
         ...spot,
         kinds,
         reelCount: kinds.reduce((total, { count }) => total + count, 0),
-        needsFilmerCount: kinds.reduce((total, row) => total + row.needsFilmerCount, 0),
         creators: creatorRows.flatMap((row) =>
           row.spotId === spot.id && row.creator ? [row.creator] : [],
         ),

@@ -7,9 +7,8 @@ import {
   UpcomingPostNumber,
   type UpcomingPostDragHandle,
 } from "@/app/captured/components/UpcomingPostNumber";
-import { NeedsFilmerPill } from "@/app/reels/components/NeedsFilmerPill";
 import { ReelKindPill } from "@/app/reels/components/ReelKindPill";
-import { sortKindCounts } from "@/app/reels/components/ReelSpots.constants";
+import { getReelKindPills } from "@/app/reels/components/ReelSpots.constants";
 import { CAN_EDIT_SPOTS, type ShortlistContent, type SpotListId } from "@/lib/photo-spots";
 import type { ListSpot } from "@/server/routers/spotLists";
 import {
@@ -26,7 +25,7 @@ import {
 import { IconCalendarEvent, IconDots, IconPhoto, IconTrash } from "@tabler/icons-react";
 import Link from "next/link";
 import { SPOT_LIST_PAGES } from "../SpotLists.constants";
-import { getSpotLabels, needsFilmer } from "./Shortlist.constants";
+import { getSpotLabels } from "./Shortlist.constants";
 import { ShortlistContentMenu } from "./ShortlistContentMenu";
 import classes from "./ShortlistSpots.module.css";
 
@@ -68,7 +67,7 @@ export function ShortlistSpotCard({
   const fade = isShot ? 0.5 : 1;
 
   // The spot's reel types, when it's being shot for a reel.
-  const reelKinds = spot.content === "carousel" ? [] : sortKindCounts(spot.reelKinds);
+  const reelKindPills = spot.content === "carousel" ? [] : getReelKindPills(spot.reelKinds);
 
   return (
     <Paper
@@ -153,12 +152,11 @@ export function ShortlistSpotCard({
               ),
             )}
           </Group>
-          {reelKinds.length > 0 && (
+          {reelKindPills.length > 0 && (
             <Group gap={4} mt={2}>
-              {reelKinds.map((kindCount) => (
-                <ReelKindPill key={kindCount.kind} {...kindCount} />
+              {reelKindPills.map((pill) => (
+                <ReelKindPill key={`${pill.kind}-${pill.needsFilmer}`} {...pill} />
               ))}
-              {needsFilmer(spot) && <NeedsFilmerPill count={spot.needsFilmerCount} />}
             </Group>
           )}
         </Stack>

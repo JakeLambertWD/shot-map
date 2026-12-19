@@ -7,7 +7,7 @@ type FilmerFilterButtonProps = {
 };
 
 // A header toggle that narrows a list to spots with reels that need someone else to film them.
-// Amber while on, like the filmer pill on the cards.
+// Amber while on.
 export function FilmerFilterButton({ isOn, onChange }: FilmerFilterButtonProps) {
   return (
     <ActionIcon
