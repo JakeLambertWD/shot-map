@@ -6,7 +6,6 @@ import {
   ActionIcon,
   AspectRatio,
   Box,
-  Button,
   Drawer,
   Group,
   Image,
@@ -233,8 +232,9 @@ export function SpotPhotoCarousel({
           pt="sm"
           style={{
             display: "grid",
-            // Equal side columns keep the dots dead centre; labels that don't fit scroll sideways.
-            gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",
+            // Equal side columns keep the dots centred where there's room. The buttons never shrink;
+            // labels that don't fit beside them scroll sideways.
+            gridTemplateColumns: "minmax(0, 1fr) auto minmax(max-content, 1fr)",
             alignItems: "center",
             columnGap: 12,
           }}
@@ -260,39 +260,31 @@ export function SpotPhotoCarousel({
           <Group justify="flex-end" gap={8} wrap="nowrap">
             {weatherButton}
             {onAdd && (
-              <Button
+              <ActionIcon
+                aria-label="Add photos"
                 onClick={onAdd}
-                h={40}
-                px={10}
+                size={40}
                 radius="sm"
+                variant="filled"
                 autoContrast
-                fw={900}
-                leftSection={<IconPlus size={16} stroke={2.5} />}
-                styles={{ section: { marginInlineEnd: 4 } }}
+                style={{ flex: "none" }}
               >
-                Add
-              </Button>
+                <IconPlus size={18} stroke={2.5} />
+              </ActionIcon>
             )}
-            <Button
+            <ActionIcon
               aria-label={`See all ${photos.length} ${photos.length === 1 ? "photo" : "photos"}`}
               aria-haspopup="dialog"
               onClick={() => setIsGridOpen(true)}
-              h={40}
-              px={12}
+              size={40}
               radius="sm"
               variant="default"
-              leftSection={<IconLayoutGrid size={16} color={theme.colors.amber[5]} />}
-              styles={{
-                root: {
-                  backgroundColor: theme.colors.teal[6],
-                  borderColor: theme.colors.teal[4],
-                  color: theme.colors.teal[0],
-                },
-                section: { marginInlineEnd: 6 },
-              }}
+              bg="teal.6"
+              bd={`1px solid ${theme.colors.teal[4]}`}
+              style={{ flex: "none" }}
             >
-              {photos.length}
-            </Button>
+              <IconLayoutGrid size={18} color={theme.colors.amber[5]} />
+            </ActionIcon>
           </Group>
         </Box>
       )}
