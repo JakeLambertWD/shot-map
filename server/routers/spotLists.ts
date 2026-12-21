@@ -96,14 +96,16 @@ export const spotListsRouter = router({
     return z.array(listSpotSchema).parse(spots);
   }),
 
-  // Adds the spot to the top of the list, shot for a reel, a carousel or both, by placing it one
-  // above the current first spot (positions can go below zero until the list is next reordered).
-  // Adding it twice does nothing.
+  // Adds the spot, shot for a reel, a carousel or both. On the Shortlist it joins the top, one above
+  // the current first spot (positions can go below zero until the list is next reordered). On
+  // Today it joins the bottom, so spots stay in the order they were added. Adding it twice does
+  // nothing.
   add: publicProcedure
     .input(spotInput.extend({ content: z.enum(SHORTLIST_CONTENT) }))
     .mutation(async ({ input }) => {
       assertCanEdit();
       const db = getDb();
+      const addsToBottom = input.list === "today";
 
       const added = await db
         .insertInto("photo_spot_up_next")
@@ -118,11 +120,13 @@ export const spotListsRouter = router({
                 eb.fn.coalesce(
                   eb
                     .selectFrom("photo_spot_up_next")
-                    .select((eb) => eb.fn.min("position").as("min"))
+                    .select((eb) =>
+                      (addsToBottom ? eb.fn.max("position") : eb.fn.min("position")).as("edge"),
+                    )
                     .where("list", "=", input.list),
-                  eb.lit(1),
+                  eb.lit(addsToBottom ? -1 : 1),
                 ),
-                "-",
+                addsToBottom ? "+" : "-",
                 1,
               ).as("position"),
               eb.val(input.content).as("content"),

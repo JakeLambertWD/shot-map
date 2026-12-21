@@ -38,8 +38,8 @@ type ShortlistSpotsProps = {
 };
 
 // A spot list's page (Today or the Shortlist): spots to shoot, as cards like the Captured page.
-// Spots are added from here or from a spot's menu, join the top of the list, and can be dragged
-// into the order they'll be shot. The tabs narrow the list to spots shot for a carousel or a reel.
+// Spots are added from here or from a spot's menu, joining the top of the Shortlist or the bottom
+// of Today, and can be dragged into the order they'll be shot. The tabs narrow the list to spots shot for a carousel or a reel.
 export function ShortlistSpots({ list }: ShortlistSpotsProps) {
   const page = SPOT_LIST_PAGES[list];
   const EmptyIcon = page.icon;
