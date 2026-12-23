@@ -25,11 +25,32 @@ export interface AdminSessions {
   id: string;
 }
 
+export interface AppSession {
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp;
+  id: string;
+  user_id: string;
+}
+
+export interface AppUser {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  password_hash: string;
+  username: string;
+}
+
+export interface AuthRateLimits {
+  count: Generated<number>;
+  key: string;
+  window_start: Generated<Timestamp>;
+}
+
 export interface CreatorShot {
   created_at: Generated<Timestamp>;
   id: Generated<string>;
   image_url: string;
   origin_spot_id: string | null;
+  user_id: string | null;
 }
 
 export interface FollowerSnapshot {
@@ -61,6 +82,7 @@ export interface PhotoSpot {
   status: Generated<string>;
   tags: Generated<string[]>;
   title: string;
+  user_id: string | null;
 }
 
 export interface PhotoSpotCarousel {
@@ -127,6 +149,7 @@ export interface TrialReel {
   creator: string | null;
   id: Generated<string>;
   instagram_url: string;
+  user_id: string | null;
 }
 
 export interface UpcomingPost {
@@ -140,6 +163,7 @@ export interface UpcomingPost {
   reel_type: string | null;
   spot_id: string | null;
   title: string;
+  user_id: string | null;
 }
 
 export interface UpcomingPostMedia {
@@ -158,6 +182,9 @@ export interface UpcomingPostMedia {
 export interface DB {
   admin_credentials: AdminCredentials;
   admin_sessions: AdminSessions;
+  app_session: AppSession;
+  app_user: AppUser;
+  auth_rate_limits: AuthRateLimits;
   creator_shot: CreatorShot;
   follower_snapshot: FollowerSnapshot;
   photo_shoot_day_spot: PhotoShootDaySpot;

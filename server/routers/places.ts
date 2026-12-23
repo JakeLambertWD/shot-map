@@ -1,7 +1,7 @@
 import { lookupPostcode } from "@/lib/postcodes";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { publicProcedure, router } from "../trpc";
+import { protectedProcedure, router } from "../trpc";
 
 // Photon is a free OpenStreetMap search API built for search-as-you-type.
 // The public instance asks for "reasonable" use, which a personal map is well within.
@@ -115,7 +115,7 @@ async function searchPhoton(query: string) {
 }
 
 export const placesRouter = router({
-  search: publicProcedure
+  search: protectedProcedure
     .input(z.object({ query: z.string().trim().min(2).max(100) }))
     .query(async ({ input }): Promise<PlaceResult[]> => {
       if (UK_POSTCODE_PATTERN.test(input.query)) {

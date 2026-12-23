@@ -1,8 +1,8 @@
 import { isSpotPhotoUrl } from "@/lib/photo-spots";
 import { sql } from "kysely";
 import { z } from "zod";
-import { publicProcedure, router } from "../trpc";
-import { assertCanEdit, deleteSpotPhotoFiles, getDb } from "./spots";
+import { protectedProcedure, router } from "../trpc";
+import { assertCanEdit, deleteSpotPhotoFiles, getDb, ownedSpotIds } from "./spots";
 
 const creatorShotSchema = z.object({
   id: z.string(),
@@ -17,10 +17,14 @@ export type CreatorShot = z.infer<typeof creatorShotSchema>;
 // The library of creator shots (you or the camera in frame) that any spot can pick from.
 export const creatorShotsRouter = router({
   // Every creator shot, newest first.
-  list: publicProcedure.query(async () => {
+  list: protectedProcedure.query(async ({ ctx }) => {
     const rows = await getDb()
       .selectFrom("creator_shot as shot")
-      .leftJoin("photo_spot as spot", "spot.id", "shot.origin_spot_id")
+      .leftJoin("photo_spot as spot", (join) =>
+        join
+          .onRef("spot.id", "=", "shot.origin_spot_id")
+          .onRef("spot.user_id", "=", "shot.user_id"),
+      )
       .select([
         "shot.id",
         "shot.image_url as imageUrl",
@@ -29,6 +33,7 @@ export const creatorShotsRouter = router({
         ),
         "spot.title as originSpotTitle",
       ])
+      .where("shot.user_id", "=", ctx.userId)
       .orderBy("shot.created_at", "desc")
       .execute();
 
@@ -36,21 +41,24 @@ export const creatorShotsRouter = router({
   }),
 
   // How many spots show this creator shot, for the "remove" sheet.
-  usage: publicProcedure.input(z.object({ imageUrl: z.string() })).query(async ({ input }) => {
-    const { spotCount } = await getDb()
-      .selectFrom("photo_spot_image")
-      .select((eb) => eb.fn.count<number>("spot_id").distinct().as("spotCount"))
-      .where("kind", "=", "creator")
-      .where("image_url", "=", input.imageUrl)
-      .executeTakeFirstOrThrow();
-    return { spotCount: Number(spotCount) };
-  }),
+  usage: protectedProcedure
+    .input(z.object({ imageUrl: z.string() }))
+    .query(async ({ ctx, input }) => {
+      const { spotCount } = await getDb()
+        .selectFrom("photo_spot_image")
+        .select((eb) => eb.fn.count<number>("spot_id").distinct().as("spotCount"))
+        .where("kind", "=", "creator")
+        .where("image_url", "=", input.imageUrl)
+        .where("spot_id", "in", ownedSpotIds(ctx.userId))
+        .executeTakeFirstOrThrow();
+      return { spotCount: Number(spotCount) };
+    }),
 
   // Takes a creator shot off every spot and out of the library, then deletes the photo file
   // unless another tab (e.g. a Showcase) still uses the same image.
-  deleteEverywhere: publicProcedure
+  deleteEverywhere: protectedProcedure
     .input(z.object({ imageUrl: z.string() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
       const db = getDb();
 
@@ -59,8 +67,13 @@ export const creatorShotsRouter = router({
           .deleteFrom("photo_spot_image")
           .where("kind", "=", "creator")
           .where("image_url", "=", input.imageUrl)
+          .where("spot_id", "in", ownedSpotIds(ctx.userId))
           .execute();
-        await trx.deleteFrom("creator_shot").where("image_url", "=", input.imageUrl).execute();
+        await trx
+          .deleteFrom("creator_shot")
+          .where("image_url", "=", input.imageUrl)
+          .where("user_id", "=", ctx.userId)
+          .execute();
       });
 
       const stillUsed = await db
@@ -73,7 +86,7 @@ export const creatorShotsRouter = router({
     }),
 
   // Adds freshly uploaded photos to the library, remembering the spot they were uploaded from.
-  add: publicProcedure
+  add: protectedProcedure
     .input(
       z.object({
         imageUrls: z
@@ -83,13 +96,14 @@ export const creatorShotsRouter = router({
         originSpotId: z.uuid().nullable(),
       }),
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       await getDb()
         .insertInto("creator_shot")
         .values(
           input.imageUrls.map((imageUrl) => ({
+            user_id: ctx.userId,
             image_url: imageUrl,
             origin_spot_id: input.originSpotId,
           })),

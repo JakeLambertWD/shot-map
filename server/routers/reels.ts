@@ -2,8 +2,15 @@ import { MAX_REEL_HOOKS, REEL_KINDS } from "@/lib/photo-spots";
 import { TRPCError } from "@trpc/server";
 import { sql } from "kysely";
 import { z } from "zod";
-import { publicProcedure, router } from "../trpc";
-import { assertCanEdit, creatorSchema, getDb, instagramUrlSchema, photoKind } from "./spots";
+import { protectedProcedure, router } from "../trpc";
+import {
+  assertCanEdit,
+  creatorSchema,
+  getDb,
+  instagramUrlSchema,
+  ownedSpotIds,
+  photoKind,
+} from "./spots";
 
 const reelClipSchema = z.object({
   id: z.string(),
@@ -71,6 +78,14 @@ const clipDetailsSchema = z.object({
 // The most clips a reel can be created with in one go.
 const MAX_NEW_REEL_CLIPS = 30;
 
+// The ids of a user's reel ideas, across all their spots.
+function ownedReelIds(userId: string) {
+  return getDb()
+    .selectFrom("photo_spot_reel")
+    .select("photo_spot_reel.id")
+    .where("photo_spot_reel.spot_id", "in", ownedSpotIds(userId));
+}
+
 function notFound(what: string): never {
   throw new TRPCError({ code: "NOT_FOUND", message: `${what} not found.` });
 }
@@ -78,7 +93,7 @@ function notFound(what: string): never {
 export const reelsRouter = router({
   // Reel ideas for one spot, each with its clips in order. Pass `kinds` to list several reel
   // types together (newest first); otherwise one `kind`, in its saved order.
-  list: publicProcedure
+  list: protectedProcedure
     .input(
       z.object({
         spotId: z.uuid(),
@@ -86,7 +101,7 @@ export const reelsRouter = router({
         kinds: z.array(z.enum(REEL_KINDS)).min(1).optional(),
       }),
     )
-    .query(async ({ input }) => {
+    .query(async ({ ctx, input }) => {
       const db = getDb();
       const kinds = input.kinds ?? [input.kind];
       const isMixed = kinds.length > 1;
@@ -105,6 +120,7 @@ export const reelsRouter = router({
             "position",
           ])
           .where("spot_id", "=", input.spotId)
+          .where("spot_id", "in", ownedSpotIds(ctx.userId))
           .where("kind", "in", kinds)
           // Positions are per type, so a mixed list goes by when each reel was added, newest
           // first so a new reel sits at the top under the add form.
@@ -124,6 +140,7 @@ export const reelsRouter = router({
             "c.position",
           ])
           .where("r.spot_id", "=", input.spotId)
+          .where("r.spot_id", "in", ownedSpotIds(ctx.userId))
           .where("r.kind", "in", kinds)
           .orderBy("c.position")
           .execute(),
@@ -140,7 +157,7 @@ export const reelsRouter = router({
   // Every spot with reel ideas, for the Reels page, in its saved order (spots not placed yet
   // first, newest first), with how many reels of each type it has and how many need a filmer. Trial Reels aren't counted,
   // as on the map's Reels filter.
-  spots: publicProcedure.query(async () => {
+  spots: protectedProcedure.query(async ({ ctx }) => {
     const db = getDb();
 
     const [spotRows, countRows, creatorRows] = await Promise.all([
@@ -162,6 +179,7 @@ export const reelsRouter = router({
             .limit(1)
             .as("coverImageUrl"),
         ])
+        .where("s.user_id", "=", ctx.userId)
         .where(({ exists, selectFrom }) =>
           exists(
             selectFrom("photo_spot_reel")
@@ -184,6 +202,7 @@ export const reelsRouter = router({
             .as("needsFilmerCount"),
         ])
         .where("kind", "!=", "pov")
+        .where("spot_id", "in", ownedSpotIds(ctx.userId))
         .groupBy(["spot_id", "kind"])
         .execute(),
       db
@@ -192,6 +211,7 @@ export const reelsRouter = router({
         .distinct()
         .where("kind", "!=", "pov")
         .where("creator", "is not", null)
+        .where("spot_id", "in", ownedSpotIds(ctx.userId))
         .execute(),
     ]);
 
@@ -216,20 +236,20 @@ export const reelsRouter = router({
   }),
 
   // Saves the Reels page's order: every spot on it, top first.
-  reorderSpots: publicProcedure
+  reorderSpots: protectedProcedure
     .input(z.object({ spotIds: z.array(z.uuid()).min(1).max(500) }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
       // Raw SQL: Kysely has no builder for unnest, and this updates every spot in one query.
       await sql`
         update photo_spot spot
         set reels_position = slots.position - 1
         from unnest(${input.spotIds}::uuid[]) with ordinality as slots(id, position)
-        where spot.id = slots.id
+        where spot.id = slots.id and spot.user_id = ${ctx.userId}
       `.execute(getDb());
     }),
 
-  create: publicProcedure
+  create: protectedProcedure
     .input(
       z.object({
         spotId: z.uuid(),
@@ -244,7 +264,7 @@ export const reelsRouter = router({
         clips: z.array(clipDetailsSchema).max(MAX_NEW_REEL_CLIPS).default([]),
       }),
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       // The reel and its clips go in together, so a failed clip doesn't leave a half-made reel.
@@ -286,7 +306,8 @@ export const reelsRouter = router({
                     )
                     .as("position"),
                 ])
-                .where("spot.id", "=", input.spotId),
+                .where("spot.id", "=", input.spotId)
+                .where("spot.user_id", "=", ctx.userId),
             )
             .returning("id")
             .executeTakeFirst();
@@ -314,9 +335,9 @@ export const reelsRouter = router({
     }),
 
   // Changes a reel's type, e.g. from Educational to BTS; it goes to the end of that type's list.
-  setKind: publicProcedure
+  setKind: protectedProcedure
     .input(z.object({ id: z.uuid(), kind: z.enum(REEL_KINDS) }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       const updated = await getDb()
@@ -333,99 +354,106 @@ export const reelsRouter = router({
           ),
         }))
         .where("reel.id", "=", input.id)
+        .where("reel.spot_id", "in", ownedSpotIds(ctx.userId))
         .returning("reel.id")
         .executeTakeFirst();
       if (!updated) notFound("Reel");
     }),
 
-  rename: publicProcedure
+  rename: protectedProcedure
     .input(z.object({ id: z.uuid(), title: titleSchema }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       const updated = await getDb()
         .updateTable("photo_spot_reel")
         .set({ title: input.title })
         .where("id", "=", input.id)
+        .where("spot_id", "in", ownedSpotIds(ctx.userId))
         .returning("id")
         .executeTakeFirst();
       if (!updated) notFound("Reel");
     }),
 
-  setNeedsFilmer: publicProcedure
+  setNeedsFilmer: protectedProcedure
     .input(z.object({ id: z.uuid(), needsFilmer: z.boolean() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       const updated = await getDb()
         .updateTable("photo_spot_reel")
         .set({ needs_filmer: input.needsFilmer })
         .where("id", "=", input.id)
+        .where("spot_id", "in", ownedSpotIds(ctx.userId))
         .returning("id")
         .executeTakeFirst();
       if (!updated) notFound("Reel");
     }),
 
   // Saves the reel's alternative hooks, in order, replacing the ones saved before.
-  setHooks: publicProcedure
+  setHooks: protectedProcedure
     .input(z.object({ id: z.uuid(), hooks: z.array(hookSchema).max(MAX_REEL_HOOKS) }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       const updated = await getDb()
         .updateTable("photo_spot_reel")
         .set({ hooks: input.hooks })
         .where("id", "=", input.id)
+        .where("spot_id", "in", ownedSpotIds(ctx.userId))
         .returning("id")
         .executeTakeFirst();
       if (!updated) notFound("Reel");
     }),
 
   // An empty creator removes it.
-  setCreator: publicProcedure
+  setCreator: protectedProcedure
     .input(z.object({ id: z.uuid(), creator: creatorSchema }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       const updated = await getDb()
         .updateTable("photo_spot_reel")
         .set({ creator: input.creator })
         .where("id", "=", input.id)
+        .where("spot_id", "in", ownedSpotIds(ctx.userId))
         .returning("id")
         .executeTakeFirst();
       if (!updated) notFound("Reel");
     }),
 
   // Pass null to remove the link.
-  setInstagramUrl: publicProcedure
+  setInstagramUrl: protectedProcedure
     .input(z.object({ id: z.uuid(), instagramUrl: instagramUrlSchema.nullable() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       const updated = await getDb()
         .updateTable("photo_spot_reel")
         .set({ instagram_url: input.instagramUrl })
         .where("id", "=", input.id)
+        .where("spot_id", "in", ownedSpotIds(ctx.userId))
         .returning("id")
         .executeTakeFirst();
       if (!updated) notFound("Reel");
     }),
 
-  delete: publicProcedure.input(z.object({ id: z.uuid() })).mutation(async ({ input }) => {
+  delete: protectedProcedure.input(z.object({ id: z.uuid() })).mutation(async ({ ctx, input }) => {
     assertCanEdit();
 
     // Clips are removed by "on delete cascade".
     const deleted = await getDb()
       .deleteFrom("photo_spot_reel")
       .where("id", "=", input.id)
+      .where("spot_id", "in", ownedSpotIds(ctx.userId))
       .returning("id")
       .executeTakeFirst();
     if (!deleted) notFound("Reel");
   }),
 
-  addClip: publicProcedure
+  addClip: protectedProcedure
     .input(clipDetailsSchema.extend({ reelId: z.uuid() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       const created = await getDb()
@@ -457,16 +485,17 @@ export const reelsRouter = router({
                 )
                 .as("position"),
             ])
-            .where("reel.id", "=", input.reelId),
+            .where("reel.id", "=", input.reelId)
+            .where("reel.spot_id", "in", ownedSpotIds(ctx.userId)),
         )
         .returning("id")
         .executeTakeFirst();
       if (!created) notFound("Reel");
     }),
 
-  updateClip: publicProcedure
+  updateClip: protectedProcedure
     .input(clipDetailsSchema.extend({ id: z.uuid() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       const updated = await getDb()
@@ -478,19 +507,23 @@ export const reelsRouter = router({
           duration_seconds: input.durationSeconds,
         })
         .where("id", "=", input.id)
+        .where("reel_id", "in", ownedReelIds(ctx.userId))
         .returning("id")
         .executeTakeFirst();
       if (!updated) notFound("Clip");
     }),
 
-  deleteClip: publicProcedure.input(z.object({ id: z.uuid() })).mutation(async ({ input }) => {
-    assertCanEdit();
+  deleteClip: protectedProcedure
+    .input(z.object({ id: z.uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      assertCanEdit();
 
-    const deleted = await getDb()
-      .deleteFrom("photo_spot_reel_clip")
-      .where("id", "=", input.id)
-      .returning("id")
-      .executeTakeFirst();
-    if (!deleted) notFound("Clip");
-  }),
+      const deleted = await getDb()
+        .deleteFrom("photo_spot_reel_clip")
+        .where("id", "=", input.id)
+        .where("reel_id", "in", ownedReelIds(ctx.userId))
+        .returning("id")
+        .executeTakeFirst();
+      if (!deleted) notFound("Clip");
+    }),
 });

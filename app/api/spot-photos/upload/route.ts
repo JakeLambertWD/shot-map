@@ -9,15 +9,20 @@ import {
   UPCOMING_VIDEO_TYPES,
 } from "@/lib/photo-spots";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { getSessionUser, readSessionToken } from "@/server/auth";
+import { db } from "@/server/db";
 
 // Issues short-lived tokens so the browser can upload spot photos, and Upcoming Post photos and
-// videos, straight to Vercel Blob.
+// videos, straight to Vercel Blob. Only for someone signed in.
 export async function POST(request: Request) {
+  const sessionToken = readSessionToken(request);
+  const user = db && sessionToken ? await getSessionUser(db, sessionToken) : null;
+  if (!user) {
+    return Response.json({ error: "Sign in to upload photos." }, { status: 401 });
+  }
+
   if (!CAN_EDIT_SPOTS) {
-    return Response.json(
-      { error: "Uploading photos is disabled in production until sign-in is added." },
-      { status: 403 },
-    );
+    return Response.json({ error: "Uploading photos is turned off." }, { status: 403 });
   }
 
   if (!process.env.BLOB_READ_WRITE_TOKEN) {

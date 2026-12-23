@@ -16,7 +16,7 @@ import { sql, type ExpressionBuilder } from "kysely";
 import { z } from "zod";
 import { db } from "../db";
 import type { DB } from "../db.types";
-import { publicProcedure, router } from "../trpc";
+import { protectedProcedure, router } from "../trpc";
 
 const spotSummarySchema = z.object({
   id: z.string(),
@@ -129,9 +129,28 @@ export function assertCanEdit() {
   if (!CAN_EDIT_SPOTS) {
     throw new TRPCError({
       code: "FORBIDDEN",
-      message: "Editing spots is disabled in production until sign-in is added.",
+      message: "Editing spots is turned off.",
     });
   }
+}
+
+// The ids of a user's spots, to keep a query to their own spots and what's on them.
+export function ownedSpotIds(userId: string) {
+  return getDb()
+    .selectFrom("photo_spot")
+    .select("photo_spot.id")
+    .where("photo_spot.user_id", "=", userId);
+}
+
+// Throws NOT_FOUND unless the spot exists and belongs to the user.
+export async function assertOwnsSpot(userId: string, spotId: string) {
+  const spot = await getDb()
+    .selectFrom("photo_spot")
+    .select("id")
+    .where("id", "=", spotId)
+    .where("user_id", "=", userId)
+    .executeTakeFirst();
+  if (!spot) throw new TRPCError({ code: "NOT_FOUND", message: "Spot not found." });
 }
 
 // Photos saved before kinds existed have no kind; they're Showcase photos.
@@ -165,8 +184,13 @@ function groupIntoCarousels<Photo extends { carouselId: string | null }>(
 
 // Checks the carousel belongs to the spot, or falls back to the spot's first carousel,
 // creating "Carousel 1" if it has none yet.
-export async function resolveCarouselId(spotId: string, carouselId?: string | null) {
+export async function resolveCarouselId(
+  userId: string,
+  spotId: string,
+  carouselId?: string | null,
+) {
   const db = getDb();
+  await assertOwnsSpot(userId, spotId);
 
   if (carouselId) {
     const carousel = await db
@@ -227,7 +251,7 @@ export async function deleteSpotPhotoFiles(imageUrls: string[]) {
 }
 
 export const spotsRouter = router({
-  list: publicProcedure.query(async () => {
+  list: protectedProcedure.query(async ({ ctx }) => {
     // The lateral join picks each spot's first photo to use as its map pin.
     const rows = await getDb()
       .selectFrom("photo_spot as s")
@@ -267,13 +291,14 @@ export const spotsRouter = router({
           .where("kind", "!=", "pov")
           .as("reelCount"),
       ])
+      .where("s.user_id", "=", ctx.userId)
       .orderBy("s.created_at", "desc")
       .execute();
 
     return z.array(spotSummarySchema).parse(rows);
   }),
 
-  byId: publicProcedure.input(z.object({ id: z.uuid() })).query(async ({ input }) => {
+  byId: protectedProcedure.input(z.object({ id: z.uuid() })).query(async ({ ctx, input }) => {
     const db = getDb();
 
     const [spot, photoRows, carouselRows] = await Promise.all([
@@ -291,6 +316,7 @@ export const spotsRouter = router({
           "posted",
         ])
         .where("id", "=", input.id)
+        .where("user_id", "=", ctx.userId)
         .executeTakeFirst(),
       db
         .selectFrom("photo_spot_image")
@@ -335,15 +361,16 @@ export const spotsRouter = router({
     });
   }),
 
-  updatePhotoCaption: publicProcedure
+  updatePhotoCaption: protectedProcedure
     .input(z.object({ photoId: z.uuid(), caption: z.string().trim().max(2000) }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       const updated = await getDb()
         .updateTable("photo_spot_image")
         .set({ caption: input.caption || null })
         .where("id", "=", input.photoId)
+        .where("spot_id", "in", ownedSpotIds(ctx.userId))
         .returning("id")
         .executeTakeFirst();
 
@@ -352,7 +379,7 @@ export const spotsRouter = router({
       }
     }),
 
-  create: publicProcedure.input(createSpotInputSchema).mutation(async ({ input }) => {
+  create: protectedProcedure.input(createSpotInputSchema).mutation(async ({ ctx, input }) => {
     assertCanEdit();
 
     // Generate the ids up front so the spot, its carousel and its photos can be inserted in one transaction.
@@ -366,6 +393,7 @@ export const spotsRouter = router({
           .insertInto("photo_spot")
           .values({
             id,
+            user_id: ctx.userId,
             title: input.title,
             postcode: input.postcode.toUpperCase() || null,
             latitude: input.latitude,
@@ -424,9 +452,10 @@ export const spotsRouter = router({
     return { id };
   }),
 
-  delete: publicProcedure.input(z.object({ id: z.uuid() })).mutation(async ({ input }) => {
+  delete: protectedProcedure.input(z.object({ id: z.uuid() })).mutation(async ({ ctx, input }) => {
     assertCanEdit();
     const db = getDb();
+    await assertOwnsSpot(ctx.userId, input.id);
 
     // Photos are removed by "on delete cascade"; grab their URLs first so the files can go too.
     const photoRows = await db
@@ -438,6 +467,7 @@ export const spotsRouter = router({
     const deleted = await db
       .deleteFrom("photo_spot")
       .where("id", "=", input.id)
+      .where("user_id", "=", ctx.userId)
       .returning("id")
       .executeTakeFirst();
 
@@ -449,9 +479,9 @@ export const spotsRouter = router({
     await deleteSpotPhotoFiles([...new Set(photoRows.map((row) => row.image_url))]);
   }),
 
-  update: publicProcedure
+  update: protectedProcedure
     .input(spotDetailsInputSchema.extend({ id: z.uuid() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       const updated = await getDb()
@@ -464,6 +494,7 @@ export const spotsRouter = router({
           posted: input.posted,
         })
         .where("id", "=", input.id)
+        .where("user_id", "=", ctx.userId)
         .returning("id")
         .executeTakeFirst();
 
@@ -473,15 +504,16 @@ export const spotsRouter = router({
     }),
 
   // Changes just the weather, from the spot page without opening the edit form.
-  updateTags: publicProcedure
+  updateTags: protectedProcedure
     .input(spotDetailsInputSchema.pick({ tags: true }).extend({ id: z.uuid() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       const updated = await getDb()
         .updateTable("photo_spot")
         .set({ tags: input.tags })
         .where("id", "=", input.id)
+        .where("user_id", "=", ctx.userId)
         .returning("id")
         .executeTakeFirst();
 
@@ -491,7 +523,7 @@ export const spotsRouter = router({
     }),
 
   // Moves the pin. The postcode is replaced when a new one is found, otherwise kept.
-  move: publicProcedure
+  move: protectedProcedure
     .input(
       z.object({
         id: z.uuid(),
@@ -500,7 +532,7 @@ export const spotsRouter = router({
         postcode: z.string().trim().max(10).nullable(),
       }),
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       const postcode = input.postcode?.toUpperCase();
@@ -512,6 +544,7 @@ export const spotsRouter = router({
           ...(postcode ? { postcode } : {}),
         })
         .where("id", "=", input.id)
+        .where("user_id", "=", ctx.userId)
         .returning("id")
         .executeTakeFirst();
 
@@ -520,7 +553,7 @@ export const spotsRouter = router({
       }
     }),
 
-  addPhotos: publicProcedure
+  addPhotos: protectedProcedure
     .input(
       z.object({
         spotId: z.uuid(),
@@ -530,21 +563,15 @@ export const spotsRouter = router({
         carouselId: z.uuid().nullish(),
       }),
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
       const db = getDb();
+      await assertOwnsSpot(ctx.userId, input.spotId);
 
       const carouselId =
-        input.kind === "showcase" ? await resolveCarouselId(input.spotId, input.carouselId) : null;
-
-      const spot = await db
-        .selectFrom("photo_spot")
-        .select("id")
-        .where("id", "=", input.spotId)
-        .executeTakeFirst();
-      if (!spot) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Spot not found." });
-      }
+        input.kind === "showcase"
+          ? await resolveCarouselId(ctx.userId, input.spotId, input.carouselId)
+          : null;
 
       // Showcase photos are limited per carousel; the other tabs per spot.
       const { photoCount } = await db
@@ -594,6 +621,7 @@ export const spotsRouter = router({
           .insertInto("creator_shot")
           .values(
             input.photos.map((photo) => ({
+              user_id: ctx.userId,
               image_url: photo.imageUrl,
               origin_spot_id: input.spotId,
             })),
@@ -603,15 +631,16 @@ export const spotsRouter = router({
       }
     }),
 
-  updateEditingNotes: publicProcedure
+  updateEditingNotes: protectedProcedure
     .input(z.object({ spotId: z.uuid(), notes: z.string().trim().max(4000) }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       const updated = await getDb()
         .updateTable("photo_spot")
         .set({ editing_notes: input.notes || null })
         .where("id", "=", input.spotId)
+        .where("user_id", "=", ctx.userId)
         .returning("id")
         .executeTakeFirst();
 
@@ -620,15 +649,16 @@ export const spotsRouter = router({
       }
     }),
 
-  deletePhoto: publicProcedure
+  deletePhoto: protectedProcedure
     .input(z.object({ photoId: z.uuid() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
       const db = getDb();
 
       const deleted = await db
         .deleteFrom("photo_spot_image")
         .where("id", "=", input.photoId)
+        .where("spot_id", "in", ownedSpotIds(ctx.userId))
         .returning("image_url")
         .executeTakeFirst();
 
@@ -648,15 +678,16 @@ export const spotsRouter = router({
     }),
 
   // Saves a new photo order for one tab or carousel: each photo's position becomes its index.
-  reorderPhotos: publicProcedure
+  reorderPhotos: protectedProcedure
     .input(
       z.object({
         spotId: z.uuid(),
         photoIds: z.array(z.uuid()).min(1).max(200),
       }),
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
+      await assertOwnsSpot(ctx.userId, input.spotId);
 
       // Raw SQL: Kysely has no builder for unnest, and this updates every photo in one query.
       const { rows } = await sql<{ id: string }>`
@@ -673,9 +704,9 @@ export const spotsRouter = router({
     }),
 
   // The first photo is the map pin, so moving a photo to the front makes it the cover.
-  setCoverPhoto: publicProcedure
+  setCoverPhoto: protectedProcedure
     .input(z.object({ photoId: z.uuid() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       const updated = await getDb()
@@ -687,6 +718,7 @@ export const spotsRouter = router({
             .whereRef("other.spot_id", "=", "photo.spot_id"),
         }))
         .where("photo.id", "=", input.photoId)
+        .where("photo.spot_id", "in", ownedSpotIds(ctx.userId))
         .returning("photo.id")
         .executeTakeFirst();
 

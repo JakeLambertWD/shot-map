@@ -2,9 +2,10 @@
 
 import { api } from "@/app/providers";
 import { ActionIcon, Menu, useMantineTheme } from "@mantine/core";
-import { IconMenu2 } from "@tabler/icons-react";
+import { IconLogout, IconMenu2 } from "@tabler/icons-react";
 import Link from "next/link";
 import { Fragment } from "react";
+import { LOGIN_PATH } from "@/lib/auth";
 import { B_ROLL_SHOTS } from "@/app/b-roll/components/BRollShots.constants";
 import { APP_MENU_GROUPS, type AppMenuHref } from "./AppMenu.constants";
 import { CountBadge } from "./count-badge/CountBadge";
@@ -16,6 +17,11 @@ export function AppMenu() {
   const { data: shortlistSpots } = api.spotLists.list.useQuery({ list: "shortlist" });
   const { data: upcomingPosts } = api.upcomingPosts.list.useQuery();
   const { data: reelSpots } = api.reels.spots.useQuery();
+  const { data: currentUser } = api.auth.me.useQuery();
+  const { mutate: logout, isPending: isLoggingOut } = api.auth.logout.useMutation({
+    // A full page load, so nothing from this account stays cached.
+    onSuccess: () => window.location.assign(LOGIN_PATH),
+  });
 
   // How many things are on each page; blank until a list has loaded.
   const counts: Record<AppMenuHref, number | undefined> = {
@@ -74,6 +80,16 @@ export function AppMenu() {
             ))}
           </Fragment>
         ))}
+        <Menu.Divider />
+        {currentUser && <Menu.Label>Signed in as {currentUser.username}</Menu.Label>}
+        <Menu.Item
+          leftSection={<IconLogout size={20} color="var(--mantine-color-amber-5)" />}
+          onClick={() => logout()}
+          disabled={isLoggingOut}
+          closeMenuOnClick={false}
+        >
+          Sign out
+        </Menu.Item>
       </Menu.Dropdown>
     </Menu>
   );

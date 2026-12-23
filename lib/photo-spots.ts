@@ -1,6 +1,7 @@
 // Shared by the map UI, the spots tRPC router and the photo upload route.
 
-// Editing is open to anyone who can reach the API until the site has sign-in.
+// A switch to turn every edit off. Everything already needs someone signed in, and each person
+// only sees and changes their own spots.
 export const CAN_EDIT_SPOTS = true;
 
 export const SPOT_PHOTO_UPLOAD_URL = "/api/spot-photos/upload";

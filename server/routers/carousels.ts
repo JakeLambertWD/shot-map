@@ -1,11 +1,13 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { publicProcedure, router } from "../trpc";
+import { protectedProcedure, router } from "../trpc";
 import {
   assertCanEdit,
+  assertOwnsSpot,
   deleteSpotPhotoFiles,
   getDb,
   instagramUrlSchema,
+  ownedSpotIds,
   resolveCarouselId,
 } from "./spots";
 
@@ -18,11 +20,12 @@ function notFound(what: string): never {
 // Named sets of Showcase photos. The photos themselves are added with spots.addPhotos.
 export const carouselsRouter = router({
   // Adds an empty carousel at the end, named "Carousel N" unless a title is given.
-  create: publicProcedure
+  create: protectedProcedure
     .input(z.object({ spotId: z.uuid(), title: titleSchema.optional() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
       const db = getDb();
+      await assertOwnsSpot(ctx.userId, input.spotId);
 
       const { count } = await db
         .selectFrom("photo_spot_carousel")
@@ -89,14 +92,15 @@ export const carouselsRouter = router({
       return created;
     }),
 
-  rename: publicProcedure
+  rename: protectedProcedure
     .input(z.object({ id: z.uuid(), title: titleSchema }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
       const updated = await getDb()
         .updateTable("photo_spot_carousel")
         .set({ title: input.title })
         .where("id", "=", input.id)
+        .where("spot_id", "in", ownedSpotIds(ctx.userId))
         .returning("id")
         .executeTakeFirst();
       if (!updated) notFound("Carousel");
@@ -104,7 +108,7 @@ export const carouselsRouter = router({
 
   // Saves the carousel's Instagram inspo link, or removes it with null. A spot with no carousel
   // saved yet (its placeholder "Carousel 1") gets one first.
-  setInstagramUrl: publicProcedure
+  setInstagramUrl: protectedProcedure
     .input(
       z.object({
         spotId: z.uuid(),
@@ -112,9 +116,9 @@ export const carouselsRouter = router({
         instagramUrl: instagramUrlSchema.nullable(),
       }),
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       assertCanEdit();
-      const carouselId = await resolveCarouselId(input.spotId, input.carouselId);
+      const carouselId = await resolveCarouselId(ctx.userId, input.spotId, input.carouselId);
       await getDb()
         .updateTable("photo_spot_carousel")
         .set({ instagram_url: input.instagramUrl })
@@ -123,7 +127,7 @@ export const carouselsRouter = router({
     }),
 
   // Deletes the carousel and its photos. Files still used elsewhere (e.g. the Editing tab) are kept.
-  delete: publicProcedure.input(z.object({ id: z.uuid() })).mutation(async ({ input }) => {
+  delete: protectedProcedure.input(z.object({ id: z.uuid() })).mutation(async ({ ctx, input }) => {
     assertCanEdit();
     const db = getDb();
 
@@ -131,11 +135,13 @@ export const carouselsRouter = router({
       .selectFrom("photo_spot_image")
       .select("image_url")
       .where("carousel_id", "=", input.id)
+      .where("spot_id", "in", ownedSpotIds(ctx.userId))
       .execute();
 
     const deleted = await db
       .deleteFrom("photo_spot_carousel")
       .where("id", "=", input.id)
+      .where("spot_id", "in", ownedSpotIds(ctx.userId))
       .returning("id")
       .executeTakeFirst();
     if (!deleted) notFound("Carousel");
