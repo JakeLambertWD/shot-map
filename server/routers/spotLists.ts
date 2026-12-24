@@ -1,4 +1,4 @@
-import { REEL_KINDS, SHORTLIST_CONTENT, SPOT_LISTS } from "@/lib/photo-spots";
+import { REEL_KINDS, SPOT_LISTS } from "@/lib/photo-spots";
 import { TRPCError } from "@trpc/server";
 import { sql } from "kysely";
 import { z } from "zod";
@@ -14,8 +14,6 @@ const listSpotSchema = z.object({
   // Weather the spot suits, as on the map.
   tags: z.array(z.string()),
   coverImageUrl: z.string().nullable(),
-  // What the spot is being shot for: a reel, a carousel, or both.
-  content: z.enum(SHORTLIST_CONTENT),
   // Ticked off as shot, on Today.
   shot: z.boolean(),
   // Per type: how many reel ideas it has, and how many of those need a filmer. Trial Reels aren't
@@ -47,7 +45,6 @@ export const spotListsRouter = router({
         "s.latitude",
         "s.longitude",
         "s.tags",
-        "u.content",
         "u.shot",
         // The spot's first Showcase photo, as on the map.
         eb
@@ -98,59 +95,56 @@ export const spotListsRouter = router({
     return z.array(listSpotSchema).parse(spots);
   }),
 
-  // Adds the spot, shot for a reel, a carousel or both. On the Shortlist it joins the top, one above
+  // Adds the spot. On the Shortlist it joins the top, one above
   // the current first spot (positions can go below zero until the list is next reordered). On
   // Today it joins the bottom, so spots stay in the order they were added. Adding it twice does
   // nothing.
-  add: protectedProcedure
-    .input(spotInput.extend({ content: z.enum(SHORTLIST_CONTENT) }))
-    .mutation(async ({ ctx, input }) => {
-      assertCanEdit();
-      const db = getDb();
-      const addsToBottom = input.list === "today";
+  add: protectedProcedure.input(spotInput).mutation(async ({ ctx, input }) => {
+    assertCanEdit();
+    const db = getDb();
+    const addsToBottom = input.list === "today";
 
-      const added = await db
-        .insertInto("photo_spot_up_next")
-        .columns(["spot_id", "list", "position", "content"])
-        .expression((eb) =>
-          eb
-            .selectFrom("photo_spot as spot")
-            .select((eb) => [
-              "spot.id",
-              eb.val(input.list).as("list"),
-              eb(
-                eb.fn.coalesce(
-                  eb
-                    .selectFrom("photo_spot_up_next")
-                    .select((eb) =>
-                      (addsToBottom ? eb.fn.max("position") : eb.fn.min("position")).as("edge"),
-                    )
-                    .where("list", "=", input.list)
-                    .where("spot_id", "in", ownedSpotIds(ctx.userId)),
-                  eb.lit(addsToBottom ? -1 : 1),
-                ),
-                addsToBottom ? "+" : "-",
-                1,
-              ).as("position"),
-              eb.val(input.content).as("content"),
-            ])
-            .where("spot.id", "=", input.spotId)
-            .where("spot.user_id", "=", ctx.userId),
-        )
-        .onConflict((oc) => oc.columns(["spot_id", "list"]).doNothing())
-        .returning("spot_id")
+    const added = await db
+      .insertInto("photo_spot_up_next")
+      .columns(["spot_id", "list", "position"])
+      .expression((eb) =>
+        eb
+          .selectFrom("photo_spot as spot")
+          .select((eb) => [
+            "spot.id",
+            eb.val(input.list).as("list"),
+            eb(
+              eb.fn.coalesce(
+                eb
+                  .selectFrom("photo_spot_up_next")
+                  .select((eb) =>
+                    (addsToBottom ? eb.fn.max("position") : eb.fn.min("position")).as("edge"),
+                  )
+                  .where("list", "=", input.list)
+                  .where("spot_id", "in", ownedSpotIds(ctx.userId)),
+                eb.lit(addsToBottom ? -1 : 1),
+              ),
+              addsToBottom ? "+" : "-",
+              1,
+            ).as("position"),
+          ])
+          .where("spot.id", "=", input.spotId)
+          .where("spot.user_id", "=", ctx.userId),
+      )
+      .onConflict((oc) => oc.columns(["spot_id", "list"]).doNothing())
+      .returning("spot_id")
+      .executeTakeFirst();
+
+    if (!added) {
+      const spot = await db
+        .selectFrom("photo_spot")
+        .select("id")
+        .where("id", "=", input.spotId)
+        .where("user_id", "=", ctx.userId)
         .executeTakeFirst();
-
-      if (!added) {
-        const spot = await db
-          .selectFrom("photo_spot")
-          .select("id")
-          .where("id", "=", input.spotId)
-          .where("user_id", "=", ctx.userId)
-          .executeTakeFirst();
-        if (!spot) throw new TRPCError({ code: "NOT_FOUND", message: "Spot not found." });
-      }
-    }),
+      if (!spot) throw new TRPCError({ code: "NOT_FOUND", message: "Spot not found." });
+    }
+  }),
 
   remove: protectedProcedure.input(spotInput).mutation(async ({ ctx, input }) => {
     assertCanEdit();
@@ -171,19 +165,6 @@ export const spotListsRouter = router({
       .where("spot_id", "in", ownedSpotIds(ctx.userId))
       .execute();
   }),
-
-  setContent: protectedProcedure
-    .input(spotInput.extend({ content: z.enum(SHORTLIST_CONTENT) }))
-    .mutation(async ({ ctx, input }) => {
-      assertCanEdit();
-      await getDb()
-        .updateTable("photo_spot_up_next")
-        .set({ content: input.content })
-        .where("spot_id", "=", input.spotId)
-        .where("spot_id", "in", ownedSpotIds(ctx.userId))
-        .where("list", "=", input.list)
-        .execute();
-    }),
 
   setShot: protectedProcedure
     .input(spotInput.extend({ shot: z.boolean() }))

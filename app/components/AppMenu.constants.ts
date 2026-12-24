@@ -1,7 +1,7 @@
 import {
   IconCalendarEvent,
   IconLibraryPhoto,
-  IconListNumbers,
+  IconCamera,
   IconMovie,
   IconVideo,
 } from "@tabler/icons-react";
@@ -12,7 +12,7 @@ export const APP_MENU_GROUPS = [
     label: "Shoot",
     links: [
       { href: "/today", label: "Today", icon: IconCalendarEvent },
-      { href: "/ready-to-shoot", label: "Ready to shoot", icon: IconListNumbers },
+      { href: "/ready-to-shoot", label: "Ready to shoot", icon: IconCamera },
       { href: "/reels", label: "Reels", icon: IconVideo },
     ],
   },

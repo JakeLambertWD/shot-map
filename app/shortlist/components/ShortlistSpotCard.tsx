@@ -9,7 +9,7 @@ import {
 } from "@/app/captured/components/UpcomingPostNumber";
 import { ReelKindPill } from "@/app/reels/components/ReelKindPill";
 import { getReelKindPills } from "@/app/reels/components/ReelSpots.constants";
-import { CAN_EDIT_SPOTS, type ShortlistContent, type SpotListId } from "@/lib/photo-spots";
+import { CAN_EDIT_SPOTS, type SpotListId } from "@/lib/photo-spots";
 import type { ListSpot } from "@/server/routers/spotLists";
 import {
   ActionIcon,
@@ -26,7 +26,6 @@ import { IconCalendarEvent, IconDots, IconPhoto, IconTrash } from "@tabler/icons
 import Link from "next/link";
 import { SPOT_LIST_PAGES } from "../SpotLists.constants";
 import { getSpotLabels } from "./Shortlist.constants";
-import { ShortlistContentMenu } from "./ShortlistContentMenu";
 import classes from "./ShortlistSpots.module.css";
 
 const PHOTO_WIDTH = 88;
@@ -40,7 +39,6 @@ type ShortlistSpotCardProps = {
   number: number;
   // Given, the number is a handle for dragging the spot into a new place.
   dragHandle?: UpcomingPostDragHandle;
-  onContentChange: (content: ShortlistContent) => void;
   onRemove: () => void;
   isRemoving: boolean;
   // On the Shortlist: whether the spot is also on Today, and adding or removing it there.
@@ -50,14 +48,12 @@ type ShortlistSpotCardProps = {
 };
 
 // A spot on a list as a card, like a post on the Captured page: its cover photo, then its name,
-// what it's being shot for, the conditions it suits and its reel types. Tapping the card opens the
-// spot.
+// the conditions it suits and its reel types. Tapping the card opens the spot.
 export function ShortlistSpotCard({
   list,
   spot,
   number,
   dragHandle,
-  onContentChange,
   onRemove,
   isRemoving,
   today,
@@ -66,8 +62,7 @@ export function ShortlistSpotCard({
   const isShot = Boolean(onShotChange) && spot.shot;
   const fade = isShot ? 0.5 : 1;
 
-  // The spot's reel types, when it's being shot for a reel.
-  const reelKindPills = spot.content === "carousel" ? [] : getReelKindPills(spot.reelKinds);
+  const reelKindPills = getReelKindPills(spot.reelKinds);
 
   return (
     <Paper
@@ -127,12 +122,6 @@ export function ShortlistSpotCard({
             {spot.title}
           </Text>
           <Group gap={6} mt={4} align="center">
-            <ShortlistContentMenu
-              className={classes.raised}
-              spotTitle={spot.title}
-              content={spot.content}
-              onChange={onContentChange}
-            />
             {getSpotLabels(spot).map(({ label, emoji }) =>
               emoji ? (
                 <Text

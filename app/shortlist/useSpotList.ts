@@ -1,7 +1,7 @@
 "use client";
 
 import { api } from "@/app/providers";
-import type { ShortlistContent, SpotListId } from "@/lib/photo-spots";
+import type { SpotListId } from "@/lib/photo-spots";
 
 // One spot list (Today or the Shortlist): spots to shoot, in order.
 export function useSpotList(list: SpotListId) {
@@ -12,7 +12,6 @@ export function useSpotList(list: SpotListId) {
   const add = api.spotLists.add.useMutation({ onSuccess: refresh });
   const remove = api.spotLists.remove.useMutation({ onSuccess: refresh });
   const reorder = api.spotLists.reorder.useMutation();
-  const setContent = api.spotLists.setContent.useMutation();
   const setShot = api.spotLists.setShot.useMutation();
 
   const spots = query.data ?? [];
@@ -27,14 +26,6 @@ export function useSpotList(list: SpotListId) {
     reorder.mutate({ list, spotIds }, { onError: refresh });
   }
 
-  // Shows the spot's new content straight away, then saves it. On failure, reloads the list.
-  function saveContent(spotId: string, content: ShortlistContent) {
-    utils.spotLists.list.setData({ list }, (current) =>
-      current?.map((spot) => (spot.id === spotId ? { ...spot, content } : spot)),
-    );
-    setContent.mutate({ list, spotId, content }, { onError: refresh });
-  }
-
   // Shows the tick straight away, then saves it. On failure, reloads the list.
   function saveShot(spotId: string, shot: boolean) {
     utils.spotLists.list.setData({ list }, (current) =>
@@ -47,10 +38,9 @@ export function useSpotList(list: SpotListId) {
     list: query,
     spots,
     has: (spotId: string) => spots.some((spot) => spot.id === spotId),
-    add: (spotId: string, content: ShortlistContent) => add.mutateAsync({ list, spotId, content }),
+    add: (spotId: string) => add.mutateAsync({ list, spotId }),
     remove: (spotId: string) => remove.mutateAsync({ list, spotId }),
     saveOrder,
-    saveContent,
     saveShot,
     removingSpotId: remove.isPending ? remove.variables.spotId : null,
   };

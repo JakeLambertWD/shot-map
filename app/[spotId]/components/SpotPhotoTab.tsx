@@ -10,6 +10,7 @@ import { AddFromShowcaseSelect } from "./AddFromShowcaseSelect";
 import { AddPhotosTile } from "./AddPhotosTile";
 import { DeletePhotoModal } from "./DeletePhotoModal";
 import { CreatorLibraryPicker } from "./CreatorLibraryPicker";
+import { ReadyToShootToggle } from "./ReadyToShootToggle";
 import { RemoveCreatorShotSheet } from "./RemoveCreatorShotSheet";
 import { PhotoCaption } from "./PhotoCaption";
 import { SpotPhotoCarousel } from "./SpotPhotoCarousel";
@@ -99,6 +100,11 @@ export function SpotPhotoTab({
   const [isWeatherOpen, setIsWeatherOpen] = useState(false);
   const openWeather = canEditWeather ? () => setIsWeatherOpen(true) : undefined;
 
+  // In the weather row too.
+  const listToggle = canEditWeather && (
+    <ReadyToShootToggle spotId={spot.id} onError={setUploadError} />
+  );
+
   const addPhotosTile = CAN_EDIT_SPOTS && !usesLibrary && (
     <AddPhotosTile
       spotId={spot.id}
@@ -126,6 +132,7 @@ export function SpotPhotoTab({
           onRemove={usesLibrary ? setPhotoToRemove : undefined}
           onDeleteThumbnail={canDeletePhotos ? setPhotoToDelete : undefined}
           onEditTags={openWeather}
+          listToggle={listToggle}
         />
       ) : (
         <>
@@ -218,6 +225,7 @@ export function SpotPhotoTab({
         {photos.length === 0 && showWeather && (
           <Group gap="sm" wrap="nowrap" fz="xl">
             <SpotWeatherEmojis tags={spot.tags} />
+            {listToggle}
             {openWeather && <SpotWeatherButton onClick={openWeather} />}
           </Group>
         )}

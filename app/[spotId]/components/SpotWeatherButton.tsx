@@ -1,7 +1,7 @@
 "use client";
 
 import { formatSpotTag, SPOT_TAG_EMOJIS } from "@/app/components/add-spot/AddSpot.constants";
-import { Button, useMantineTheme } from "@mantine/core";
+import { ActionIcon, useMantineTheme } from "@mantine/core";
 import { IconCloud } from "@tabler/icons-react";
 
 // The spot's weather as a row of emojis; a tag without one shows its name.
@@ -19,24 +19,19 @@ export function SpotWeatherButton({ onClick }: { onClick: () => void }) {
   const theme = useMantineTheme();
 
   return (
-    <Button
+    <ActionIcon
+      aria-label="Weather"
+      title="Weather"
+      aria-haspopup="dialog"
       onClick={onClick}
-      h={40}
-      px={12}
+      size={40}
       radius="sm"
       variant="default"
-      leftSection={<IconCloud size={16} color={theme.colors.amber[5]} />}
+      bg="teal.6"
+      bd={`1px solid ${theme.colors.teal[4]}`}
       style={{ flex: "none" }}
-      styles={{
-        root: {
-          backgroundColor: theme.colors.teal[6],
-          borderColor: theme.colors.teal[4],
-          color: theme.colors.teal[0],
-        },
-        section: { marginInlineEnd: 6 },
-      }}
     >
-      Weather
-    </Button>
+      <IconCloud size={18} color={theme.colors.amber[5]} />
+    </ActionIcon>
   );
 }

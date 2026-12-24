@@ -1,39 +1,31 @@
 "use client";
 
-import {
-  CAN_EDIT_SPOTS,
-  SPOT_LISTS,
-  type ShortlistContent,
-  type SpotListId,
-} from "@/lib/photo-spots";
+import { CAN_EDIT_SPOTS } from "@/lib/photo-spots";
 import type { SpotDetail } from "@/server/routers/spots";
 import { ActionIcon, Button, Group, Menu, Paper, Text, useMantineTheme } from "@mantine/core";
 import { IconArrowsMove, IconDots, IconNavigation, IconTrash } from "@tabler/icons-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ShortlistContentModal } from "@/app/shortlist/components/ShortlistContentModal";
 import { SPOT_LIST_PAGES } from "@/app/shortlist/SpotLists.constants";
 import { useSpotList } from "@/app/shortlist/useSpotList";
 import { DeleteSpotModal } from "./DeleteSpotButton";
 import { getDirectionsUrl } from "./SpotDetail.constants";
 
+const { label, href, icon: TodayIcon } = SPOT_LIST_PAGES.today;
+
 type SpotActionsProps = {
   spot: SpotDetail;
 };
 
-// The spot's menu, behind the ⋯ button in the header: Today, Shortlist, directions, move
+// The spot's menu, behind the ⋯ button in the header: Today, directions, move
 // and delete. The content tabs are the chips under the spot name.
 export function SpotActions({ spot }: SpotActionsProps) {
   const theme = useMantineTheme();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
-  // The list the spot is being added to, while its content is chosen.
-  const [addingTo, setAddingTo] = useState<SpotListId | null>(null);
-  const lists: Record<SpotListId, ReturnType<typeof useSpotList>> = {
-    today: useSpotList("today"),
-    shortlist: useSpotList("shortlist"),
-  };
-  // A message after adding or removing the spot, with a link to the list it changed.
-  const [toast, setToast] = useState<{ message: string; href: string } | null>(null);
+  const today = useSpotList("today");
+  const isOnToday = today.has(spot.id);
+  // A message after adding or removing the spot, with a link to Today.
+  const [toast, setToast] = useState<string | null>(null);
 
   // The "added" message hides itself after a few seconds.
   useEffect(() => {
@@ -42,32 +34,19 @@ export function SpotActions({ spot }: SpotActionsProps) {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // Adding asks what the spot is being shot for first; removing happens straight away.
-  async function toggleList(list: SpotListId) {
-    const { label, href } = SPOT_LIST_PAGES[list];
-    if (!lists[list].has(spot.id)) {
-      setAddingTo(list);
-      return;
-    }
+  async function toggleToday() {
     try {
-      await lists[list].remove(spot.id);
-      setToast({ message: `Removed from ${label}`, href });
+      if (isOnToday) {
+        await today.remove(spot.id);
+        setToast(`Removed from ${label}`);
+      } else {
+        await today.add(spot.id);
+        const count = today.spots.length + 1;
+        setToast(`Added to ${label} · ${count} ${count === 1 ? "spot" : "spots"}`);
+      }
     } catch (error) {
-      setToast({
-        message: error instanceof Error ? error.message : `Couldn't update ${label}`,
-        href,
-      });
+      setToast(error instanceof Error ? error.message : `Couldn't update ${label}`);
     }
-  }
-
-  // Errors stay in the modal, which shows them under the options.
-  async function addToList(content: ShortlistContent) {
-    if (!addingTo) return;
-    const { label, href } = SPOT_LIST_PAGES[addingTo];
-    await lists[addingTo].add(spot.id, content);
-    const count = lists[addingTo].spots.length + 1;
-    setAddingTo(null);
-    setToast({ message: `Added to ${label} · ${count} ${count === 1 ? "spot" : "spots"}`, href });
   }
 
   return (
@@ -89,26 +68,19 @@ export function SpotActions({ spot }: SpotActionsProps) {
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown>
-          {CAN_EDIT_SPOTS &&
-            SPOT_LISTS.map((list) => {
-              if (!lists[list].list.isSuccess) return null;
-              const { label, icon: ListIcon } = SPOT_LIST_PAGES[list];
-              const isOnList = lists[list].has(spot.id);
-              return (
-                <Menu.Item
-                  key={list}
-                  leftSection={
-                    <ListIcon
-                      size={20}
-                      color={isOnList ? undefined : "var(--mantine-color-amber-5)"}
-                    />
-                  }
-                  onClick={() => toggleList(list)}
-                >
-                  {isOnList ? `Remove from ${label}` : `Add to ${label}`}
-                </Menu.Item>
-              );
-            })}
+          {CAN_EDIT_SPOTS && today.list.isSuccess && (
+            <Menu.Item
+              leftSection={
+                <TodayIcon
+                  size={20}
+                  color={isOnToday ? undefined : "var(--mantine-color-amber-5)"}
+                />
+              }
+              onClick={toggleToday}
+            >
+              {isOnToday ? `Remove from ${label}` : `Add to ${label}`}
+            </Menu.Item>
+          )}
           <Menu.Item
             component="a"
             href={getDirectionsUrl(spot.latitude, spot.longitude)}
@@ -158,9 +130,9 @@ export function SpotActions({ spot }: SpotActionsProps) {
         >
           <Group justify="space-between" wrap="nowrap" gap="sm">
             <Text fz="sm" fw={700} c="teal.9">
-              {toast.message}
+              {toast}
             </Text>
-            <Button component={Link} href={toast.href} radius="sm" autoContrast size="sm">
+            <Button component={Link} href={href} radius="sm" autoContrast size="sm">
               View
             </Button>
           </Group>
@@ -169,13 +141,6 @@ export function SpotActions({ spot }: SpotActionsProps) {
 
       {CAN_EDIT_SPOTS && (
         <>
-          <ShortlistContentModal
-            listLabel={addingTo ? SPOT_LIST_PAGES[addingTo].label : ""}
-            opened={addingTo !== null}
-            onClose={() => setAddingTo(null)}
-            spotTitle={spot.title}
-            onPick={addToList}
-          />
           <DeleteSpotModal
             spotId={spot.id}
             title={spot.title}

@@ -37,10 +37,6 @@ export type PhotoKind = (typeof PHOTO_KINDS)[number];
 export const SPOT_LISTS = ["today", "shortlist"] as const;
 export type SpotListId = (typeof SPOT_LISTS)[number];
 
-// What a spot on a list is being shot for.
-export const SHORTLIST_CONTENT = ["reel", "carousel", "both"] as const;
-export type ShortlistContent = (typeof SHORTLIST_CONTENT)[number];
-
 // Only accept photos that were uploaded to this project's public Vercel Blob store.
 export function isSpotPhotoUrl(value: string) {
   try {

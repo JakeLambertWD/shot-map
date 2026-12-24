@@ -38,6 +38,8 @@ type SpotPhotoCarouselProps = {
   onDeleteThumbnail?: (photo: SpotDetail["photos"][number]) => void;
   // Given, a weather button beside the all-photos one opens the weather picker.
   onEditTags?: () => void;
+  // Shown before the weather button, e.g. the Ready to shoot toggle.
+  listToggle?: ReactNode;
 };
 
 export function SpotPhotoCarousel({
@@ -51,6 +53,7 @@ export function SpotPhotoCarousel({
   onRemove,
   onDeleteThumbnail,
   onEditTags,
+  listToggle,
 }: SpotPhotoCarouselProps) {
   const theme = useMantineTheme();
   const trackRef = useRef<HTMLDivElement>(null);
@@ -251,6 +254,7 @@ export function SpotPhotoCarousel({
             <PhotoDots count={photos.length} activeIndex={activeIndex} />
           </Group>
           <Group justify="flex-end" gap={8} wrap="nowrap">
+            {listToggle}
             {weatherButton}
             {onAdd && (
               <ActionIcon
@@ -336,6 +340,7 @@ export function SpotPhotoCarousel({
       {hasLabels && !hasPhotoControls && (
         <Group gap="sm" wrap="nowrap" px="md" pt="sm" pb={0} fz="xl">
           {labels}
+          {listToggle}
           {weatherButton}
         </Group>
       )}
