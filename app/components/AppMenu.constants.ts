@@ -12,7 +12,7 @@ export const APP_MENU_GROUPS = [
     label: "Shoot",
     links: [
       { href: "/today", label: "Today", icon: IconCalendarEvent },
-      { href: "/shortlist", label: "Shortlist", icon: IconListNumbers },
+      { href: "/ready-to-shoot", label: "Ready to shoot", icon: IconListNumbers },
       { href: "/reels", label: "Reels", icon: IconVideo },
     ],
   },

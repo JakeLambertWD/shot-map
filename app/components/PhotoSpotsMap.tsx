@@ -125,7 +125,6 @@ export function PhotoSpotsMap() {
   // Spots that match the filters get full pins; the rest shrink to small dots.
   const [matchingSpots, filteredOutSpots] = useMemo(() => {
     if (movingSpotId) return [spots.filter((spot) => spot.id !== movingSpotId), []];
-    // Filter even with none on, as the default shrinks posted spots to dots.
     const matching: SpotSummary[] = [];
     const filteredOut: SpotSummary[] = [];
     for (const spot of spots) {

@@ -91,9 +91,7 @@ export function SpotDetail({ spotId, initialTab, from }: SpotDetailProps) {
         >
           <IconChevronLeft size={24} />
         </ActionIcon>
-        <Group justify="center" wrap="nowrap" miw={0}>
-          <SpotTitle title={spot.title} />
-        </Group>
+        <SpotTitle spotId={spot.id} title={spot.title} />
         <SpotActions spot={spot} />
       </Group>
 

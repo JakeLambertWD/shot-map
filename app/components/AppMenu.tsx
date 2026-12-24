@@ -26,7 +26,7 @@ export function AppMenu() {
   // How many things are on each page; blank until a list has loaded.
   const counts: Record<AppMenuHref, number | undefined> = {
     "/today": todaySpots?.length,
-    "/shortlist": shortlistSpots?.length,
+    "/ready-to-shoot": shortlistSpots?.length,
     "/captured": upcomingPosts?.length,
     "/reels": reelSpots?.reduce((total, spot) => total + spot.reelCount, 0),
     "/b-roll": B_ROLL_SHOTS.length,

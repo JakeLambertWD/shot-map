@@ -1,7 +1,8 @@
 "use client";
 
 import type { SpotDetail } from "@/server/routers/spots";
-import { Box, Image, SimpleGrid, UnstyledButton, useMantineTheme } from "@mantine/core";
+import { ActionIcon, Box, Image, SimpleGrid, UnstyledButton, useMantineTheme } from "@mantine/core";
+import { IconTrash } from "@tabler/icons-react";
 import {
   useEffect,
   useRef,
@@ -19,6 +20,8 @@ type PhotoThumbnailsProps = {
   onSelect: (index: number) => void;
   // Given, the thumbnails can be dragged into a new order (or moved with Alt + arrow keys).
   onReorder?: (photoIds: string[], movedPhotoId: string) => void;
+  // Given, each thumbnail gets a delete button in its bottom-right corner.
+  onDelete?: (photo: Photo) => void;
   // Shown after the thumbnails, e.g. an "add photos" button.
   extraThumbnail?: ReactNode;
 };
@@ -50,6 +53,7 @@ export function PhotoThumbnails({
   activeIndex,
   onSelect,
   onReorder,
+  onDelete,
   extraThumbnail,
 }: PhotoThumbnailsProps) {
   const theme = useMantineTheme();
@@ -200,74 +204,98 @@ export function PhotoThumbnails({
         const isDragged = drag?.photoId === photo.id;
 
         return (
-          <UnstyledButton
+          <Box
             key={photo.id}
-            ref={(element) => {
-              thumbRefs.current[index] = element;
-            }}
-            aria-label={`Show photo ${index + 1}`}
-            aria-current={isActive ? "true" : undefined}
-            aria-description={
-              canReorder ? "Hold and drag, or press Alt and an arrow key, to reorder" : undefined
-            }
-            onClick={() => {
-              if (!suppressClickRef.current) onSelect(originalIndex);
-            }}
-            onPointerDown={(event) => handlePointerDown(event, originalIndex)}
-            onKeyDown={(event) => handleKeyDown(event, originalIndex)}
-            onContextMenu={(event) => {
-              if (canReorder) event.preventDefault();
-            }}
             pos="relative"
-            bdrs="sm"
-            style={{
-              aspectRatio: "1",
-              overflow: "hidden",
-              outline: isActive || isDragged ? `2px solid ${theme.colors.amber[5]}` : "none",
-              outlineOffset: 2,
-              transform: isDragged ? "scale(1.06)" : undefined,
-              boxShadow: isDragged ? "0 10px 24px rgba(0, 0, 0, 0.6)" : undefined,
-              zIndex: isDragged ? 1 : undefined,
-              cursor: drag ? "grabbing" : canReorder ? "grab" : undefined,
-              transition: "transform 120ms ease, box-shadow 120ms ease",
-              userSelect: "none",
-              WebkitUserSelect: "none",
-              WebkitTouchCallout: "none",
-            }}
+            miw={0}
+            // Keeps a lifted (dragged) photo above its neighbours.
+            style={{ zIndex: isDragged ? 1 : undefined }}
           >
-            <Image
-              src={photo.imageUrl}
-              alt=""
+            <UnstyledButton
               w="100%"
-              h="100%"
-              fit="cover"
-              draggable={false}
-              style={{ pointerEvents: "none" }}
-            />
-            <Box
-              aria-hidden
-              component="span"
-              pos="absolute"
-              top={6}
-              left={6}
-              miw={20}
-              h={20}
-              px={5}
-              fz={11}
-              fw={900}
-              c="teal.0"
+              display="block"
+              ref={(element) => {
+                thumbRefs.current[index] = element;
+              }}
+              aria-label={`Show photo ${index + 1}`}
+              aria-current={isActive ? "true" : undefined}
+              aria-description={
+                canReorder ? "Hold and drag, or press Alt and an arrow key, to reorder" : undefined
+              }
+              onClick={() => {
+                if (!suppressClickRef.current) onSelect(originalIndex);
+              }}
+              onPointerDown={(event) => handlePointerDown(event, originalIndex)}
+              onKeyDown={(event) => handleKeyDown(event, originalIndex)}
+              onContextMenu={(event) => {
+                if (canReorder) event.preventDefault();
+              }}
+              pos="relative"
+              bdrs="sm"
               style={{
-                borderRadius: 10,
-                backgroundColor: "rgba(0, 0, 0, 0.6)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                boxSizing: "border-box",
+                aspectRatio: "1",
+                overflow: "hidden",
+                outline: isActive || isDragged ? `2px solid ${theme.colors.amber[5]}` : "none",
+                outlineOffset: 2,
+                transform: isDragged ? "scale(1.06)" : undefined,
+                boxShadow: isDragged ? "0 10px 24px rgba(0, 0, 0, 0.6)" : undefined,
+                cursor: drag ? "grabbing" : canReorder ? "grab" : undefined,
+                transition: "transform 120ms ease, box-shadow 120ms ease",
+                userSelect: "none",
+                WebkitUserSelect: "none",
+                WebkitTouchCallout: "none",
               }}
             >
-              {index + 1}
-            </Box>
-          </UnstyledButton>
+              <Image
+                src={photo.imageUrl}
+                alt=""
+                w="100%"
+                h="100%"
+                fit="cover"
+                draggable={false}
+                style={{ pointerEvents: "none" }}
+              />
+              <Box
+                aria-hidden
+                component="span"
+                pos="absolute"
+                top={6}
+                left={6}
+                miw={20}
+                h={20}
+                px={5}
+                fz={11}
+                fw={900}
+                c="teal.0"
+                style={{
+                  borderRadius: 10,
+                  backgroundColor: "rgba(0, 0, 0, 0.6)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  boxSizing: "border-box",
+                }}
+              >
+                {index + 1}
+              </Box>
+            </UnstyledButton>
+            {/* A sibling of the thumbnail (not inside it), so tapping it never opens or drags it. */}
+            {onDelete && !drag && (
+              <ActionIcon
+                aria-label={`Delete photo ${index + 1}`}
+                onClick={() => onDelete(photo)}
+                pos="absolute"
+                bottom={4}
+                right={4}
+                size={36}
+                radius="xl"
+                variant="filled"
+                color="rgba(0, 0, 0, 0.6)"
+              >
+                <IconTrash size={17} color={theme.colors.teal[0]} />
+              </ActionIcon>
+            )}
+          </Box>
         );
       })}
       {extraThumbnail}

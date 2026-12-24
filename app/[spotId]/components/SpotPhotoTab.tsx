@@ -8,11 +8,11 @@ import { api } from "@/app/providers";
 import { useMemo, useState, type ReactNode } from "react";
 import { AddFromShowcaseSelect } from "./AddFromShowcaseSelect";
 import { AddPhotosTile } from "./AddPhotosTile";
+import { DeletePhotoModal } from "./DeletePhotoModal";
 import { CreatorLibraryPicker } from "./CreatorLibraryPicker";
 import { RemoveCreatorShotSheet } from "./RemoveCreatorShotSheet";
 import { PhotoCaption } from "./PhotoCaption";
 import { SpotPhotoCarousel } from "./SpotPhotoCarousel";
-import { SpotStatusIcon } from "./SpotStatusIcon";
 import { SpotWeatherButton, SpotWeatherEmojis } from "./SpotWeatherButton";
 import { SpotWeatherSheet } from "./SpotWeatherSheet";
 
@@ -22,7 +22,7 @@ type SpotPhotoTabProps = {
   kind: PhotoKind;
   // Showcase only: the carousel new photos are added to.
   carouselId?: string | null;
-  // Shows the status on the photos and the weather row under them.
+  // Shows the weather row under the photos.
   showWeather?: boolean;
   // Shown under the photo note, e.g. editing notes.
   children?: ReactNode;
@@ -83,6 +83,17 @@ export function SpotPhotoTab({
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
   const [photoToRemove, setPhotoToRemove] = useState<SpotDetail["photos"][number] | null>(null);
 
+  // Other photos are deleted from the all-photos sheet, where they're added.
+  const canDeletePhotos = CAN_EDIT_SPOTS && !usesLibrary;
+  const [photoToDelete, setPhotoToDelete] = useState<SpotDetail["photos"][number] | null>(null);
+
+  // Keeps showing the photo that was on screen when one before it is deleted.
+  function handleDeleted(photo: SpotDetail["photos"][number]) {
+    const deletedIndex = photos.findIndex(({ id }) => id === photo.id);
+    if (deletedIndex !== -1 && deletedIndex < photoIndex) setActiveIndex(photoIndex - 1);
+    setPhotoToDelete(null);
+  }
+
   // The weather button in the weather row opens the weather picker.
   const canEditWeather = showWeather && CAN_EDIT_SPOTS;
   const [isWeatherOpen, setIsWeatherOpen] = useState(false);
@@ -107,13 +118,13 @@ export function SpotPhotoTab({
         <SpotPhotoCarousel
           photos={photos}
           tags={showWeather ? spot.tags : []}
-          status={showWeather ? spot.status : undefined}
           activeIndex={photoIndex}
           onActiveIndexChange={setActiveIndex}
           extraThumbnail={addPhotosTile}
           onReorder={CAN_EDIT_SPOTS ? handleReorder : undefined}
           onAdd={usesLibrary ? () => setIsLibraryOpen(true) : undefined}
           onRemove={usesLibrary ? setPhotoToRemove : undefined}
+          onDeleteThumbnail={canDeletePhotos ? setPhotoToDelete : undefined}
           onEditTags={openWeather}
         />
       ) : (
@@ -162,6 +173,15 @@ export function SpotPhotoTab({
         />
       )}
 
+      {canDeletePhotos && (
+        <DeletePhotoModal
+          spotId={spot.id}
+          photo={photoToDelete}
+          onClose={() => setPhotoToDelete(null)}
+          onDeleted={handleDeleted}
+        />
+      )}
+
       {canEditWeather && (
         <SpotWeatherSheet
           spotId={spot.id}
@@ -197,7 +217,6 @@ export function SpotPhotoTab({
       <Stack gap="lg" px="md" pt="sm">
         {photos.length === 0 && showWeather && (
           <Group gap="sm" wrap="nowrap" fz="xl">
-            <SpotStatusIcon status={spot.status} />
             <SpotWeatherEmojis tags={spot.tags} />
             {openWeather && <SpotWeatherButton onClick={openWeather} />}
           </Group>

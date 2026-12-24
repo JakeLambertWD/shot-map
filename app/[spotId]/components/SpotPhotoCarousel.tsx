@@ -1,6 +1,5 @@
 "use client";
 
-import type { SpotStatus } from "@/lib/photo-spots";
 import type { SpotDetail } from "@/server/routers/spots";
 import {
   ActionIcon,
@@ -19,7 +18,6 @@ import { IconLayoutGrid, IconPlus, IconTrash, IconX } from "@tabler/icons-react"
 import { useCallback, useEffect, useRef, useState, type ReactNode, type UIEvent } from "react";
 import { PhotoDots } from "./PhotoDots";
 import { PhotoThumbnails } from "./PhotoThumbnails";
-import { SpotStatusIcon } from "./SpotStatusIcon";
 import { SpotWeatherButton, SpotWeatherEmojis } from "./SpotWeatherButton";
 import styles from "./SpotPhotoCarousel.module.css";
 
@@ -32,12 +30,12 @@ type SpotPhotoCarouselProps = {
   extraThumbnail?: ReactNode;
   // Given, the thumbnails can be dragged into a new order.
   onReorder?: (photoIds: string[], movedPhotoId: string) => void;
-  // Given, the spot's status shows as an icon in the bottom-left corner of each photo.
-  status?: SpotStatus;
   // Given, an "Add" button sits next to the photo count (e.g. to pick from the creator library).
   onAdd?: () => void;
   // Given, each photo gets a remove button in its bottom-right corner.
   onRemove?: (photo: SpotDetail["photos"][number]) => void;
+  // Given, each photo in the all-photos grid gets a delete button.
+  onDeleteThumbnail?: (photo: SpotDetail["photos"][number]) => void;
   // Given, a weather button beside the all-photos one opens the weather picker.
   onEditTags?: () => void;
 };
@@ -49,9 +47,9 @@ export function SpotPhotoCarousel({
   onActiveIndexChange,
   extraThumbnail,
   onReorder,
-  status,
   onAdd,
   onRemove,
+  onDeleteThumbnail,
   onEditTags,
 }: SpotPhotoCarouselProps) {
   const theme = useMantineTheme();
@@ -154,11 +152,6 @@ export function SpotPhotoCarousel({
                       {index + 1} / {photos.length}
                     </Text>
                   )}
-                  {status && (
-                    <Box pos="absolute" bottom={10} left={10}>
-                      <SpotStatusIcon status={status} withTooltip={false} />
-                    </Box>
-                  )}
                 </UnstyledButton>
                 {/* A sibling of the photo button (not inside it), so it's a separate tap target. */}
                 {onRemove && (
@@ -226,7 +219,7 @@ export function SpotPhotoCarousel({
       </Modal>
 
       {hasPhotoControls && (
-        // One row: status and weather on the left, dots in the gap, all-photos button on the right.
+        // One row: weather on the left, dots in the gap, all-photos button on the right.
         <Box
           px="md"
           pt="sm"
@@ -335,6 +328,7 @@ export function SpotPhotoCarousel({
             setIsGridOpen(false);
           }}
           onReorder={onReorder}
+          onDelete={onDeleteThumbnail}
           extraThumbnail={extraThumbnail}
         />
       </Drawer>

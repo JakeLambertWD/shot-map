@@ -1,15 +1,96 @@
 "use client";
 
-import { Title, Tooltip } from "@mantine/core";
+import { api } from "@/app/providers";
+import { applySpotTitleCase, CAN_EDIT_SPOTS } from "@/lib/photo-spots";
+import { ActionIcon, Group, TextInput, Title, Tooltip } from "@mantine/core";
+import { IconPencil } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 
 type SpotTitleProps = {
+  spotId: string;
   title: string;
 };
 
-// The spot name in the header, cut short with "…" when it doesn't fit.
-// When it's cut short, tapping or hovering it shows the full name in a tooltip.
-export function SpotTitle({ title }: SpotTitleProps) {
+// The spot name in the header, with a pencil beside it that swaps it for a text box to rename it.
+export function SpotTitle({ spotId, title }: SpotTitleProps) {
+  const utils = api.useUtils();
+  // The name being typed; null while it isn't being renamed.
+  const [draft, setDraft] = useState<string | null>(null);
+  const {
+    mutate: rename,
+    isPending,
+    error,
+    reset,
+  } = api.spots.rename.useMutation({
+    onSuccess: async () => {
+      // The map, the spot lists and the Reels page show the name too.
+      await Promise.all([
+        utils.spots.byId.invalidate({ id: spotId }),
+        utils.spots.list.invalidate(),
+        utils.spotLists.invalidate(),
+        utils.reels.spots.invalidate(),
+      ]);
+      setDraft(null);
+    },
+  });
+
+  function cancel() {
+    reset();
+    setDraft(null);
+  }
+
+  // Leaving the name blank or unchanged keeps the current one.
+  function save() {
+    if (draft === null || isPending) return;
+    const nextTitle = draft.trim();
+    if (!nextTitle || nextTitle === title) return cancel();
+    rename({ id: spotId, title: nextTitle });
+  }
+
+  if (draft !== null) {
+    return (
+      <TextInput
+        size="md"
+        flex={1}
+        aria-label="Spot name"
+        value={draft}
+        onChange={(event) => setDraft(applySpotTitleCase(event.currentTarget))}
+        onBlur={save}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") save();
+          if (event.key === "Escape") cancel();
+        }}
+        error={error?.message}
+        readOnly={isPending}
+        maxLength={120}
+        enterKeyHint="done"
+        autoFocus
+      />
+    );
+  }
+
+  return (
+    <Group justify="center" wrap="nowrap" gap={0} miw={0}>
+      <TruncatedTitle title={title} />
+      {CAN_EDIT_SPOTS && (
+        <ActionIcon
+          aria-label="Rename spot"
+          variant="subtle"
+          color="teal.1"
+          size={44}
+          onClick={() => setDraft(title)}
+          style={{ flex: "none" }}
+        >
+          <IconPencil size={18} />
+        </ActionIcon>
+      )}
+    </Group>
+  );
+}
+
+// The name, cut short with "…" when it doesn't fit. When it's cut short, tapping or hovering it
+// shows the full name in a tooltip.
+function TruncatedTitle({ title }: { title: string }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [isTruncated, setIsTruncated] = useState(false);
 

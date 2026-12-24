@@ -32,27 +32,6 @@ export const MAX_SPOT_TAGS = 8;
 export const PHOTO_KINDS = ["showcase", "creator", "editing"] as const;
 export type PhotoKind = (typeof PHOTO_KINDS)[number];
 
-export const SPOT_STATUSES = ["planning", "ready_to_shoot"] as const;
-export type SpotStatus = (typeof SPOT_STATUSES)[number];
-export const DEFAULT_SPOT_STATUS: SpotStatus = "planning";
-
-export const SPOT_STATUS_OPTIONS = [
-  { value: "planning", label: "Planning" },
-  { value: "ready_to_shoot", label: "Ready to shoot" },
-] as const satisfies readonly { value: SpotStatus; label: string }[];
-
-export function getSpotStatusLabel(status: SpotStatus) {
-  return SPOT_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
-}
-
-// Whether the spot has been posted yet, as the edit form's Posted toggle. New spots start as not
-// posted.
-export const SPOT_POSTED_OPTIONS = [
-  { value: "no", label: "No" },
-  { value: "yes", label: "Yes" },
-] as const satisfies readonly { value: string; label: string }[];
-export type SpotPostedOption = (typeof SPOT_POSTED_OPTIONS)[number]["value"];
-
 // The lists spots can be put on to shoot: Today, and the Shortlist for the near future. A spot
 // can be on both.
 export const SPOT_LISTS = ["today", "shortlist"] as const;

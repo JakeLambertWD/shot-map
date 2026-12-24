@@ -8,7 +8,6 @@ import {
   MAX_SPOT_REELS,
   PHOTO_KINDS,
   REEL_KINDS,
-  SPOT_STATUSES,
 } from "@/lib/photo-spots";
 import { del } from "@vercel/blob";
 import { TRPCError } from "@trpc/server";
@@ -24,9 +23,7 @@ const spotSummarySchema = z.object({
   postcode: z.string().nullable(),
   latitude: z.number(),
   longitude: z.number(),
-  status: z.enum(SPOT_STATUSES),
   tags: z.array(z.string()),
-  posted: z.boolean(),
   coverImageUrl: z.string().nullable(),
   photoCount: z.number(),
   // Ideas on the spot's Reels tab; Trial Reels aren't counted.
@@ -95,13 +92,10 @@ const spotReelInputSchema = z.object({
 const spotDetailsInputSchema = z.object({
   title: z.string().trim().min(1).max(120),
   postcode: z.string().trim().max(10),
-  status: z.enum(SPOT_STATUSES),
   tags: z.array(z.string().trim().min(1).max(40)).max(MAX_SPOT_TAGS),
-  posted: z.boolean(),
 });
 
-// New spots always start as not posted; they're marked posted from the edit form.
-const createSpotInputSchema = spotDetailsInputSchema.omit({ posted: true }).extend({
+const createSpotInputSchema = spotDetailsInputSchema.extend({
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
   photos: z.array(spotPhotoInputSchema).max(MAX_SPOT_PHOTOS),
@@ -273,9 +267,7 @@ export const spotsRouter = router({
         "s.postcode",
         "s.latitude",
         "s.longitude",
-        "s.status",
         "s.tags",
-        "s.posted",
         "cover.image_url as coverImageUrl",
         eb
           .selectFrom("photo_spot_image")
@@ -311,9 +303,7 @@ export const spotsRouter = router({
           "postcode",
           "latitude",
           "longitude",
-          "status",
           "tags",
-          "posted",
         ])
         .where("id", "=", input.id)
         .where("user_id", "=", ctx.userId)
@@ -398,9 +388,7 @@ export const spotsRouter = router({
             postcode: input.postcode.toUpperCase() || null,
             latitude: input.latitude,
             longitude: input.longitude,
-            status: input.status,
             tags: input.tags,
-            posted: false,
           })
           .execute();
 
@@ -479,20 +467,15 @@ export const spotsRouter = router({
     await deleteSpotPhotoFiles([...new Set(photoRows.map((row) => row.image_url))]);
   }),
 
-  update: protectedProcedure
-    .input(spotDetailsInputSchema.extend({ id: z.uuid() }))
+  // Changes just the name, from the pencil beside it on the spot page.
+  rename: protectedProcedure
+    .input(spotDetailsInputSchema.pick({ title: true }).extend({ id: z.uuid() }))
     .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       const updated = await getDb()
         .updateTable("photo_spot")
-        .set({
-          title: input.title,
-          postcode: input.postcode.toUpperCase() || null,
-          status: input.status,
-          tags: input.tags,
-          posted: input.posted,
-        })
+        .set({ title: input.title })
         .where("id", "=", input.id)
         .where("user_id", "=", ctx.userId)
         .returning("id")
@@ -503,7 +486,7 @@ export const spotsRouter = router({
       }
     }),
 
-  // Changes just the weather, from the spot page without opening the edit form.
+  // Changes just the weather, from the weather button on the spot page.
   updateTags: protectedProcedure
     .input(spotDetailsInputSchema.pick({ tags: true }).extend({ id: z.uuid() }))
     .mutation(async ({ ctx, input }) => {

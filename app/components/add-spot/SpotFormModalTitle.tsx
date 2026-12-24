@@ -9,7 +9,7 @@ type SpotFormModalTitleProps = {
   isSaving: boolean;
 };
 
-// Modal header for the add and edit spot forms: the title with Save beside it at the top.
+// Modal header for the add spot form: the title with Save beside it at the top.
 export function SpotFormModalTitle({ title, formId, isSaving }: SpotFormModalTitleProps) {
   return (
     <Group justify="space-between" wrap="nowrap" gap="sm">

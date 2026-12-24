@@ -3,12 +3,9 @@
 import { api } from "@/app/providers";
 import {
   applySpotTitleCase,
-  DEFAULT_SPOT_STATUS,
   formatSpotTitle,
   MAX_SPOT_PHOTOS,
   MAX_SPOT_TAGS,
-  SPOT_STATUS_OPTIONS,
-  type SpotStatus,
 } from "@/lib/photo-spots";
 import { findNearestPostcode } from "@/lib/postcodes";
 import { getPhotoUploadErrorMessage, uploadSpotPhoto } from "@/lib/upload-spot-photo";
@@ -30,7 +27,6 @@ import { IconMapPin, IconPhotoPlus, IconTrash } from "@tabler/icons-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AddSpotReels, type DraftReel } from "./AddSpotReels";
 import { SpotFormStatus } from "./SpotFormModalTitle";
-import { SpotToggle } from "./SpotToggle";
 import { WeatherPill } from "./WeatherPill";
 import { useSortedSpotTags } from "./useSortedSpotTags";
 
@@ -69,7 +65,6 @@ export function AddSpotForm({
   const [title, setTitle] = useState(() => formatSpotTitle(initialTitle));
   const [titleError, setTitleError] = useState<string | null>(null);
   const [postcode, setPostcode] = useState("");
-  const [status, setStatus] = useState<SpotStatus>(DEFAULT_SPOT_STATUS);
   const [tags, setTags] = useState<string[]>([]);
   const [photos, setPhotos] = useState<DraftPhoto[]>([]);
   const [reels, setReels] = useState<DraftReel[]>([]);
@@ -169,7 +164,6 @@ export function AddSpotForm({
         postcode,
         latitude: location.latitude,
         longitude: location.longitude,
-        status,
         tags,
         photos: uploadedPhotos,
         reels: reels
@@ -208,13 +202,6 @@ export function AddSpotForm({
           maxLength={120}
           withAsterisk
           data-autofocus
-        />
-
-        <SpotToggle
-          label="Status"
-          options={SPOT_STATUS_OPTIONS}
-          value={status}
-          onChange={setStatus}
         />
 
         <MultiSelect

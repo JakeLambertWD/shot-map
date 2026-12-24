@@ -46,7 +46,7 @@ export const SPOT_BACK_LINKS = {
   map: { href: "/", label: "Back to map" },
   reels: { href: "/reels", label: "Back to reels" },
   today: { href: "/today", label: "Back to Today" },
-  shortlist: { href: "/shortlist", label: "Back to Shortlist" },
+  shortlist: { href: "/ready-to-shoot", label: "Back to Ready to shoot" },
 } as const;
 
 export type SpotBackId = keyof typeof SPOT_BACK_LINKS;

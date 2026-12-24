@@ -20,9 +20,7 @@ import {
   getWeatherEmoji,
   getWeatherFilterOptions,
   matchesSpotFilters,
-  POSTED_FILTER_OPTIONS,
   REELS_FILTER_OPTIONS,
-  STATUS_FILTER_OPTIONS,
   type SpotFilters,
 } from "./SpotFilters.constants";
 
@@ -34,7 +32,7 @@ type SpotFilterSheetProps = {
   spots: SpotSummary[];
 };
 
-// Bottom sheet for filtering the map by posted, reels, weather and status.
+// Bottom sheet for filtering the map by reels and weather.
 // Choices are drafts until "Show N spots" applies them.
 export function SpotFilterSheet({
   opened,
@@ -131,14 +129,6 @@ function FilterSheetBody({
   return (
     <>
       <Stack gap="lg" px="lg" pt="xs" pb="md">
-        <FilterSection label="Posted">
-          <FilterSegments
-            options={POSTED_FILTER_OPTIONS}
-            value={draft.posted}
-            onChange={(posted) => setDraft((current) => ({ ...current, posted }))}
-          />
-        </FilterSection>
-
         <FilterSection label="Reels">
           <FilterSegments
             options={REELS_FILTER_OPTIONS}
@@ -175,17 +165,6 @@ function FilterSheetBody({
               );
             })}
           </Group>
-        </FilterSection>
-
-        <FilterSection label="Status">
-          <FilterSegments
-            options={STATUS_FILTER_OPTIONS.map((option) => ({
-              value: option.value === "any" ? null : option.value,
-              label: option.label,
-            }))}
-            value={draft.status}
-            onChange={(status) => setDraft((current) => ({ ...current, status }))}
-          />
         </FilterSection>
       </Stack>
 

@@ -8,31 +8,23 @@ import {
 } from "@/lib/photo-spots";
 import type { SpotDetail } from "@/server/routers/spots";
 import { ActionIcon, Button, Group, Menu, Paper, Text, useMantineTheme } from "@mantine/core";
-import {
-  IconArrowsMove,
-  IconDots,
-  IconNavigation,
-  IconPencil,
-  IconTrash,
-} from "@tabler/icons-react";
+import { IconArrowsMove, IconDots, IconNavigation, IconTrash } from "@tabler/icons-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ShortlistContentModal } from "@/app/shortlist/components/ShortlistContentModal";
 import { SPOT_LIST_PAGES } from "@/app/shortlist/SpotLists.constants";
 import { useSpotList } from "@/app/shortlist/useSpotList";
 import { DeleteSpotModal } from "./DeleteSpotButton";
-import { EditSpotModal } from "./EditSpotButton";
 import { getDirectionsUrl } from "./SpotDetail.constants";
 
 type SpotActionsProps = {
   spot: SpotDetail;
 };
 
-// The spot's menu, behind the ⋯ button in the header: Today, Shortlist, directions, edit,
-// move and delete. The content tabs are the chips under the spot name.
+// The spot's menu, behind the ⋯ button in the header: Today, Shortlist, directions, move
+// and delete. The content tabs are the chips under the spot name.
 export function SpotActions({ spot }: SpotActionsProps) {
   const theme = useMantineTheme();
-  const [isEditing, setIsEditing] = useState(false);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   // The list the spot is being added to, while its content is chosen.
   const [addingTo, setAddingTo] = useState<SpotListId | null>(null);
@@ -128,9 +120,6 @@ export function SpotActions({ spot }: SpotActionsProps) {
           </Menu.Item>
           {CAN_EDIT_SPOTS && (
             <>
-              <Menu.Item leftSection={<IconPencil size={20} />} onClick={() => setIsEditing(true)}>
-                Edit spot
-              </Menu.Item>
               <Menu.Item
                 component={Link}
                 href={`/?move=${spot.id}`}
@@ -187,7 +176,6 @@ export function SpotActions({ spot }: SpotActionsProps) {
             spotTitle={spot.title}
             onPick={addToList}
           />
-          <EditSpotModal spot={spot} opened={isEditing} onClose={() => setIsEditing(false)} />
           <DeleteSpotModal
             spotId={spot.id}
             title={spot.title}

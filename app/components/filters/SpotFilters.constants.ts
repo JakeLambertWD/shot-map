@@ -1,15 +1,9 @@
-import { SPOT_STATUS_OPTIONS, type SpotStatus } from "@/lib/photo-spots";
 import type { SpotSummary } from "@/server/routers/spots";
 import { SPOT_TAG_EMOJIS, SUGGESTED_SPOT_TAGS } from "../add-spot/AddSpot.constants";
 
 export type SpotFilters = {
   // Weather tags; a spot matches if it has any of them (or is tagged "any").
   weather: string[];
-  // null means any status.
-  status: SpotStatus | null;
-  // Spots that have (true) or haven't (false) been posted; null shows both. Defaults to false, so
-  // the map leads with spots still to post.
-  posted: boolean | null;
   // Spots with (true) or without (false) reel ideas; null shows both.
   hasReels: boolean | null;
 };
@@ -17,27 +11,11 @@ export type SpotFilters = {
 // The filters the map starts with, and goes back to when they're cleared.
 export const EMPTY_SPOT_FILTERS: SpotFilters = {
   weather: [],
-  status: null,
-  posted: false,
   hasReels: null,
 };
 
 // Keeps the filters while the user opens a spot and comes back to the map.
 export const SPOT_FILTERS_STORAGE_KEY = "photo-spots:filters";
-
-// Short status labels for the filter toggle.
-export const STATUS_FILTER_OPTIONS = [
-  { value: "any", label: "Any" },
-  { value: "planning", label: "Planning" },
-  { value: "ready_to_shoot", label: "Ready" },
-] as const;
-
-// Labels for the Posted filter toggle, in its order.
-export const POSTED_FILTER_OPTIONS = [
-  { value: null, label: "Any" },
-  { value: false, label: "Not posted" },
-  { value: true, label: "Posted" },
-] as const satisfies readonly { value: boolean | null; label: string }[];
 
 // Labels for the Reels filter toggle, in its order.
 export const REELS_FILTER_OPTIONS = [
@@ -67,20 +45,12 @@ export function getWeatherFilterOptions(spots: SpotSummary[]) {
   return options;
 }
 
-// The default "Not posted" doesn't count, so the map isn't always showing one filter on.
 export function countActiveFilters(filters: SpotFilters) {
-  return (
-    filters.weather.length +
-    (filters.status ? 1 : 0) +
-    (filters.posted === EMPTY_SPOT_FILTERS.posted ? 0 : 1) +
-    (filters.hasReels === null ? 0 : 1)
-  );
+  return filters.weather.length + (filters.hasReels === null ? 0 : 1);
 }
 
 export function matchesSpotFilters(spot: SpotSummary, filters: SpotFilters) {
-  if (filters.posted !== null && spot.posted !== filters.posted) return false;
   if (filters.hasReels !== null && spot.reelCount > 0 !== filters.hasReels) return false;
-  if (filters.status && spot.status !== filters.status) return false;
   if (
     filters.weather.length > 0 &&
     !spot.tags.some((tag) => tag === ANY_WEATHER_TAG || filters.weather.includes(tag))
@@ -99,13 +69,6 @@ export function readStoredFilters(): SpotFilters {
       weather: Array.isArray(parsed.weather)
         ? parsed.weather.filter((v) => typeof v === "string")
         : [],
-      status: SPOT_STATUS_OPTIONS.some((option) => option.value === parsed.status)
-        ? (parsed.status as SpotStatus)
-        : null,
-      posted:
-        typeof parsed.posted === "boolean" || parsed.posted === null
-          ? parsed.posted
-          : EMPTY_SPOT_FILTERS.posted,
       hasReels: typeof parsed.hasReels === "boolean" ? parsed.hasReels : null,
     };
   } catch {
