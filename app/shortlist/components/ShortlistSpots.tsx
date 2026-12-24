@@ -14,15 +14,25 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { IconChevronLeft, IconPlus } from "@tabler/icons-react";
+import { useSessionStorage } from "@mantine/hooks";
+import { IconAdjustmentsHorizontal, IconChevronLeft, IconPlus } from "@tabler/icons-react";
 import Link from "next/link";
 import { useState } from "react";
 import { SPOT_LIST_PAGES } from "../SpotLists.constants";
 import { useSpotList } from "../useSpotList";
+import { FilterResultCount } from "@/app/components/filters/ActiveFilters";
 import { FilmerFilterButton } from "@/app/reels/components/FilmerFilterButton";
 import { AddShortlistSpotsModal } from "./AddShortlistSpotsModal";
 import { ClearSpotListModal } from "./ClearSpotListModal";
 import { needsFilmer } from "./Shortlist.constants";
+import {
+  countShortlistFilters,
+  EMPTY_SHORTLIST_FILTERS,
+  matchesShortlistFilters,
+  SHORTLIST_FILTERS_STORAGE_KEY,
+  type ShortlistFilters,
+} from "./ShortlistFilters.constants";
+import { ShortlistFilterSheet } from "./ShortlistFilterSheet";
 import { ShortlistSpotCard } from "./ShortlistSpotCard";
 
 type ShortlistSpotsProps = {
@@ -40,9 +50,21 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
   const today = useSpotList("today");
   const [savingTodaySpotId, setSavingTodaySpotId] = useState<string | null>(null);
   const { isPending, isError, error } = shortlist.list;
-  // Only spots with reels needing a filmer.
+  // On Today: only spots with reels needing a filmer.
   const [onlyNeedsFilmer, setOnlyNeedsFilmer] = useState(false);
-  const spots = onlyNeedsFilmer ? shortlist.spots.filter(needsFilmer) : shortlist.spots;
+  // On the Shortlist: the filter sheet's choices.
+  const [filters, setFilters] = useSessionStorage<ShortlistFilters>({
+    key: SHORTLIST_FILTERS_STORAGE_KEY,
+    defaultValue: EMPTY_SHORTLIST_FILTERS,
+  });
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const filterCount = countShortlistFilters(filters);
+  const isNarrowed = list === "today" ? onlyNeedsFilmer : filterCount > 0;
+  const spots = shortlist.spots.filter((spot) =>
+    list === "today"
+      ? !onlyNeedsFilmer || needsFilmer(spot)
+      : matchesShortlistFilters(spot, filters),
+  );
   const [isAdding, setIsAdding] = useState(false);
   const [isConfirmingClear, setIsConfirmingClear] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -89,9 +111,22 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
           {page.label}
         </Title>
         <Group gap={0} wrap="nowrap">
-          {shortlist.spots.length > 0 && (
-            <FilmerFilterButton isOn={onlyNeedsFilmer} onChange={setOnlyNeedsFilmer} />
-          )}
+          {shortlist.spots.length > 0 &&
+            (list === "today" ? (
+              <FilmerFilterButton isOn={onlyNeedsFilmer} onChange={setOnlyNeedsFilmer} />
+            ) : (
+              <ActionIcon
+                aria-label={filterCount > 0 ? `Filters, ${filterCount} on` : "Filters"}
+                aria-haspopup="dialog"
+                aria-expanded={isFilterSheetOpen}
+                onClick={() => setIsFilterSheetOpen(true)}
+                variant={filterCount > 0 ? "light" : "subtle"}
+                color={filterCount > 0 ? "amber.5" : "teal.0"}
+                size={44}
+              >
+                <IconAdjustmentsHorizontal size={22} />
+              </ActionIcon>
+            ))}
           {CAN_EDIT_SPOTS ? (
             <ActionIcon
               aria-label={`Add spots to ${page.label}`}
@@ -147,9 +182,21 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
             </Text>
           )}
 
+          {list === "shortlist" && filterCount > 0 && (
+            <Box pb="sm">
+              <FilterResultCount
+                shown={spots.length}
+                total={shortlist.spots.length}
+                onClear={() => setFilters(EMPTY_SHORTLIST_FILTERS)}
+              />
+            </Box>
+          )}
+
           {spots.length === 0 ? (
             <Center px="lg" pt="xl" fz="sm" c="teal.1" ta="center">
-              No spots on {page.label} need a filmer
+              {list === "today"
+                ? `No spots on ${page.label} need a filmer`
+                : "No spots match these filters"}
             </Center>
           ) : (
             <Box px="md" pt={4}>
@@ -159,7 +206,7 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
                     {spots.filter((spot) => spot.shot).length} of {spots.length} shot
                   </Text>
                   {/* Only on the full list, as it also clears spots a narrowed list hides. */}
-                  {CAN_EDIT_SPOTS && !onlyNeedsFilmer && (
+                  {CAN_EDIT_SPOTS && !isNarrowed && (
                     <Button
                       variant="subtle"
                       color="red.4"
@@ -175,7 +222,7 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
                 posts={spots}
                 // Only the full list can be reordered, so a narrowed list never saves a partial
                 // order.
-                canReorder={CAN_EDIT_SPOTS && !onlyNeedsFilmer}
+                canReorder={CAN_EDIT_SPOTS && !isNarrowed}
                 onReorder={shortlist.saveOrder}
                 renderPost={(spot, number, dragHandle) => (
                   <ShortlistSpotCard
@@ -222,6 +269,16 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
           list={list}
           opened={isConfirmingClear}
           onClose={() => setIsConfirmingClear(false)}
+        />
+      )}
+
+      {list === "shortlist" && (
+        <ShortlistFilterSheet
+          opened={isFilterSheetOpen}
+          onClose={() => setIsFilterSheetOpen(false)}
+          filters={filters}
+          onChange={setFilters}
+          spots={shortlist.spots}
         />
       )}
     </Container>
