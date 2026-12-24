@@ -1,7 +1,7 @@
 "use client";
 
-import { Box, Tabs, useMantineTheme } from "@mantine/core";
-import { useEffect, useRef } from "react";
+import { Box, Group, Tabs, useMantineTheme } from "@mantine/core";
+import { useEffect, useRef, type ReactNode } from "react";
 
 export type TabChip<Id extends string> = {
   id: Id;
@@ -14,12 +14,19 @@ type TabChipsProps<Id extends string> = {
   tabs: readonly TabChip<Id>[];
   value: Id;
   ariaLabel: string;
+  // Stays put on the right of the row while the chips scroll, e.g. a button.
+  rightSection?: ReactNode;
 };
 
 // Tabs as a row of chips. Rendered inside a <Tabs> (the "pills" variant, so there's no
 // underline), so they switch the panel below and get arrow-key navigation. The row scrolls
 // sideways.
-export function TabChips<Id extends string>({ tabs, value, ariaLabel }: TabChipsProps<Id>) {
+export function TabChips<Id extends string>({
+  tabs,
+  value,
+  ariaLabel,
+  rightSection,
+}: TabChipsProps<Id>) {
   const theme = useMantineTheme();
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -30,11 +37,13 @@ export function TabChips<Id extends string>({ tabs, value, ariaLabel }: TabChips
   }, [value]);
 
   return (
-    <Box pos="relative" pb="sm">
+    <Group gap={0} wrap="nowrap" pb="sm" pr={rightSection ? "md" : undefined}>
       <Tabs.List
         ref={listRef}
         aria-label={ariaLabel}
         px="md"
+        flex={1}
+        miw={0}
         style={{
           gap: 8,
           flexWrap: "nowrap",
@@ -94,6 +103,7 @@ export function TabChips<Id extends string>({ tabs, value, ariaLabel }: TabChips
           );
         })}
       </Tabs.List>
-    </Box>
+      {rightSection}
+    </Group>
   );
 }
