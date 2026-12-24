@@ -3,7 +3,13 @@
 import { CAN_EDIT_SPOTS } from "@/lib/photo-spots";
 import type { SpotDetail } from "@/server/routers/spots";
 import { ActionIcon, Button, Group, Menu, Paper, Text, useMantineTheme } from "@mantine/core";
-import { IconArrowsMove, IconDots, IconNavigation, IconTrash } from "@tabler/icons-react";
+import {
+  IconArrowsMove,
+  IconDots,
+  IconMapPin,
+  IconNavigation,
+  IconTrash,
+} from "@tabler/icons-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SPOT_LIST_PAGES } from "@/app/shortlist/SpotLists.constants";
@@ -17,8 +23,8 @@ type SpotActionsProps = {
   spot: SpotDetail;
 };
 
-// The spot's menu, behind the ⋯ button in the header: Today, directions, move
-// and delete. The content tabs are the chips under the spot name.
+// The spot's menu, behind the ⋯ button in the header: Today, see on map, directions,
+// move and delete. The content tabs are the chips under the spot name.
 export function SpotActions({ spot }: SpotActionsProps) {
   const theme = useMantineTheme();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
@@ -81,6 +87,13 @@ export function SpotActions({ spot }: SpotActionsProps) {
               {isOnToday ? `Remove from ${label}` : `Add to ${label}`}
             </Menu.Item>
           )}
+          <Menu.Item
+            component={Link}
+            href={`/?spot=${spot.id}`}
+            leftSection={<IconMapPin size={20} color={theme.other!.colors.teal} />}
+          >
+            See on map
+          </Menu.Item>
           <Menu.Item
             component="a"
             href={getDirectionsUrl(spot.latitude, spot.longitude)}

@@ -107,7 +107,10 @@ export function PhotoSpotsMap() {
 
   // Set when opened from a spot's "Move pin": the map then repositions that spot instead.
   // Read from the URL on every render: Next.js can keep this page mounted between visits.
-  const movingSpotId = useSearchParams().get("move");
+  const searchParams = useSearchParams();
+  const movingSpotId = searchParams.get("move");
+  // Set when opened from a spot's "See on map": the map then centres on that spot.
+  const shownSpotId = movingSpotId ? null : searchParams.get("spot");
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [isSavingMove, setIsSavingMove] = useState(false);
   // The spot the map last centred on for a move, so each new move starts on its spot.
@@ -119,6 +122,9 @@ export function PhotoSpotsMap() {
   const spots = useMemo(() => spotsQuery.data ?? [], [spotsQuery.data]);
   const movingSpot = movingSpotId ? spots.find((spot) => spot.id === movingSpotId) : undefined;
   const isMoving = Boolean(movingSpotId);
+  const shownSpot = shownSpotId ? spots.find((spot) => spot.id === shownSpotId) : undefined;
+  const shownLongitude = shownSpot?.longitude;
+  const shownLatitude = shownSpot?.latitude;
   // Filters are paused while moving a pin so every spot stays visible for reference.
   const activeFilterCount = isMoving ? 0 : countActiveFilters(filters);
 
@@ -148,17 +154,24 @@ export function PhotoSpotsMap() {
     });
   }, [movingSpot, isMapLoaded]);
 
+  // Keyed on the position, so refreshing the spots doesn't pull the map back after it's been moved.
+  useEffect(() => {
+    if (!isMapLoaded || shownLongitude === undefined || shownLatitude === undefined) return;
+    mapRef.current?.jumpTo({ center: [shownLongitude, shownLatitude], zoom: PLACE_ZOOM });
+  }, [shownSpotId, shownLongitude, shownLatitude, isMapLoaded]);
+
   const visibleFilteredOutSpots = useMemo(() => {
     if (!viewport) return [];
     const [west, south, east, north] = viewport.bounds;
     return filteredOutSpots.filter(
       (spot) =>
+        spot.id !== shownSpotId &&
         spot.longitude >= west &&
         spot.longitude <= east &&
         spot.latitude >= south &&
         spot.latitude <= north,
     );
-  }, [filteredOutSpots, viewport]);
+  }, [filteredOutSpots, viewport, shownSpotId]);
 
   // Rebuild the cluster index only when the set of pins changes, not on every pan.
   const clusterIndex = useMemo(() => {
@@ -168,15 +181,18 @@ export function PhotoSpotsMap() {
     });
 
     index.load(
-      matchingSpots.map((spot) => ({
-        type: "Feature",
-        properties: { spot },
-        geometry: { type: "Point", coordinates: [spot.longitude, spot.latitude] },
-      })),
+      matchingSpots
+        // Drawn on its own, so it's never hidden in a group.
+        .filter((spot) => spot.id !== shownSpotId)
+        .map((spot) => ({
+          type: "Feature",
+          properties: { spot },
+          geometry: { type: "Point", coordinates: [spot.longitude, spot.latitude] },
+        })),
     );
 
     return index;
-  }, [matchingSpots]);
+  }, [matchingSpots, shownSpotId]);
 
   const clusters = useMemo(
     () => (viewport ? clusterIndex.getClusters(viewport.bounds, Math.ceil(viewport.zoom)) : []),
@@ -193,7 +209,7 @@ export function PhotoSpotsMap() {
       .querySelector(".maplibregl-ctrl-attrib")
       ?.classList.remove("maplibregl-compact-show");
 
-    if (!hasAutoLocated.current && !movingSpotId) {
+    if (!hasAutoLocated.current && !movingSpotId && !shownSpotId) {
       hasAutoLocated.current = true;
 
       const lastSpot = sessionStorage.getItem(LAST_SPOT_STORAGE_KEY);
@@ -287,6 +303,15 @@ export function PhotoSpotsMap() {
   function showSpot(spot: SpotSummary) {
     setSearchedPlace(null);
     mapRef.current?.flyTo({ center: [spot.longitude, spot.latitude], zoom: PLACE_ZOOM });
+  }
+
+  // Remembers where the map was, so it's still there on the way back.
+  function openSpot(spot: SpotSummary) {
+    sessionStorage.setItem(
+      LAST_SPOT_STORAGE_KEY,
+      JSON.stringify([spot.longitude, spot.latitude, mapRef.current?.getZoom()]),
+    );
+    router.push(`/${spot.id}`);
   }
 
   function leaveMoveMode() {
@@ -393,19 +418,21 @@ export function PhotoSpotsMap() {
 
             return (
               <Marker key={spot.id} longitude={spot.longitude} latitude={spot.latitude}>
-                <SpotMarker
-                  spot={spot}
-                  onSelect={() => {
-                    sessionStorage.setItem(
-                      LAST_SPOT_STORAGE_KEY,
-                      JSON.stringify([spot.longitude, spot.latitude, mapRef.current?.getZoom()]),
-                    );
-                    router.push(`/${spot.id}`);
-                  }}
-                />
+                <SpotMarker spot={spot} onSelect={openSpot} />
               </Marker>
             );
           })}
+
+          {/* Above the other pins, and shown even if a filter would hide it. */}
+          {shownSpot && (
+            <Marker
+              longitude={shownSpot.longitude}
+              latitude={shownSpot.latitude}
+              style={{ zIndex: 1 }}
+            >
+              <SpotMarker spot={shownSpot} onSelect={openSpot} />
+            </Marker>
+          )}
 
           {searchedPlace && (
             <Marker

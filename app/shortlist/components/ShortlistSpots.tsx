@@ -53,10 +53,12 @@ export function ShortlistSpots({ list }: ShortlistSpotsProps) {
   // On Today: only spots with reels needing a filmer.
   const [onlyNeedsFilmer, setOnlyNeedsFilmer] = useState(false);
   // On the Shortlist: the filter sheet's choices.
-  const [filters, setFilters] = useSessionStorage<ShortlistFilters>({
+  const [storedFilters, setFilters] = useSessionStorage<ShortlistFilters>({
     key: SHORTLIST_FILTERS_STORAGE_KEY,
     defaultValue: EMPTY_SHORTLIST_FILTERS,
   });
+  // Filters stored before a choice was added start with it off.
+  const filters = { ...EMPTY_SHORTLIST_FILTERS, ...storedFilters };
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   const filterCount = countShortlistFilters(filters);
   const isNarrowed = list === "today" ? onlyNeedsFilmer : filterCount > 0;

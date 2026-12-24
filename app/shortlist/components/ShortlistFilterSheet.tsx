@@ -4,6 +4,7 @@ import { FilterChip, FilterSection, FilterSegments } from "@/app/components/filt
 import {
   formatWeatherLabel,
   getWeatherEmoji,
+  REELS_FILTER_OPTIONS,
 } from "@/app/components/filters/SpotFilters.constants";
 import type { ListSpot } from "@/server/routers/spotLists";
 import { Button, Drawer, Group, Stack, useMantineTheme } from "@mantine/core";
@@ -102,6 +103,14 @@ export function ShortlistFilterSheet({
             </Group>
           </FilterSection>
         )}
+
+        <FilterSection label="Reels">
+          <FilterSegments<ShortlistFilters["hasReels"]>
+            options={REELS_FILTER_OPTIONS}
+            value={filters.hasReels}
+            onChange={(hasReels) => onChange({ ...filters, hasReels })}
+          />
+        </FilterSection>
 
         <FilterSection label="Needs a filmer">
           <FilterSegments<ShortlistFilters["filmer"]>
