@@ -279,7 +279,7 @@ export const spotsRouter = router({
           .selectFrom("photo_spot_reel")
           .select((eb) => eb.cast<number>(eb.fn.countAll(), "integer").as("count"))
           .whereRef("spot_id", "=", "s.id")
-          // "pov" reels are the Trial Reels tab, not the Reels tab.
+          // "pov" reels were for the old Trial Reels tab, not the Reels tab.
           .where("kind", "!=", "pov")
           .as("reelCount"),
       ])

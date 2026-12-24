@@ -223,7 +223,7 @@ export function SpotPhotoTab({
 
       <Stack gap="lg" px="md" pt="sm">
         {photos.length === 0 && showWeather && (
-          <Group gap="sm" wrap="nowrap" fz="xl">
+          <Group gap="sm" fz="xl">
             <SpotWeatherEmojis tags={spot.tags} />
             {listToggle}
             {openWeather && <SpotWeatherButton onClick={openWeather} />}

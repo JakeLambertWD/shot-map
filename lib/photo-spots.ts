@@ -65,7 +65,7 @@ export function isUpcomingMediaUrl(value: string) {
   }
 }
 
-// Saved ids for the reel tabs. "pov" shows as "Trial Reels".
+// Saved ids for the reel tabs. "pov" was the Trial Reels tab, since removed.
 export const REEL_KINDS = [
   "bts",
   "educational",

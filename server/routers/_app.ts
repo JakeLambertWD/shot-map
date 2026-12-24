@@ -5,7 +5,6 @@ import { carouselsRouter } from "./carousels";
 import { creatorShotsRouter } from "./creatorShots";
 import { reelsRouter } from "./reels";
 import { spotsRouter } from "./spots";
-import { trialReelsRouter } from "./trialReels";
 import { spotListsRouter } from "./spotLists";
 import { upcomingPostsRouter } from "./upcomingPosts";
 
@@ -17,7 +16,6 @@ export const appRouter = router({
   carousels: carouselsRouter,
   creatorShots: creatorShotsRouter,
   spots: spotsRouter,
-  trialReels: trialReelsRouter,
   upcomingPosts: upcomingPostsRouter,
   spotLists: spotListsRouter,
 });

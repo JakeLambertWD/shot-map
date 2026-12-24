@@ -11,7 +11,7 @@ import { REEL_KIND_COPY, REELS_TAB_COPY } from "./Reels.constants";
 
 type ReelsPanelProps = {
   spotId: string;
-  // The reel types this tab lists: several for the Reels tab, just "pov" for Trial Reels.
+  // The reel types this tab lists.
   // New reels start as the first one.
   kinds: readonly ReelKind[];
 };
@@ -30,11 +30,8 @@ export function ReelsPanel({ spotId, kinds }: ReelsPanelProps) {
 
   return (
     <Stack gap="sm" px="md" pt="xs" pb="xxl">
-      <Group justify="space-between" mih={36}>
-        <Text component="h2" ff="monospace" fz="xs" c="teal.1" tt="uppercase" lts="0.08em">
-          Reel ideas · {reels.length}
-        </Text>
-        {CAN_EDIT_SPOTS && !isAdding && (
+      {CAN_EDIT_SPOTS && !isAdding && (
+        <Group justify="flex-end">
           <Button
             size="sm"
             leftSection={<IconPlus size={16} stroke={2.5} />}
@@ -43,8 +40,8 @@ export function ReelsPanel({ spotId, kinds }: ReelsPanelProps) {
           >
             New reel
           </Button>
-        )}
-      </Group>
+        </Group>
+      )}
 
       {isAdding && (
         <NewReelForm

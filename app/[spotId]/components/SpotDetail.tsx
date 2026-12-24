@@ -17,7 +17,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { REEL_TYPE_KINDS } from "./reels/Reels.constants";
 import { ReelsPanel } from "./reels/ReelsPanel";
-import { TrialReelsGrid } from "./reels/TrialReelsGrid";
 import {
   getSpotTabHref,
   SPOT_BACK_LINKS,
@@ -113,11 +112,6 @@ export function SpotDetail({ spotId, initialTab, from }: SpotDetailProps) {
         {/* Every reel type's ideas together, each with a type pill. */}
         <Tabs.Panel value="reels">
           <ReelsPanel spotId={spot.id} kinds={REEL_TYPE_KINDS} />
-        </Tabs.Panel>
-
-        {/* Instagram links picked from the shared trial reel library, as a reels-style grid. */}
-        <Tabs.Panel value="pov">
-          <TrialReelsGrid spotId={spot.id} spotTitle={spot.title} />
         </Tabs.Panel>
       </Tabs>
     </Container>

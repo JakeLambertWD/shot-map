@@ -16,13 +16,12 @@ export type ContentTabConfig = {
 };
 
 // The chips under the spot name. Reels holds every reel type's ideas together.
-export type SpotTabId = "showcase" | "creator" | "reels" | "pov";
+export type SpotTabId = "showcase" | "creator" | "reels";
 
 export const SPOT_TABS = [
   { id: "showcase", label: "Carousel" },
   { id: "reels", label: "Reels" },
   { id: "creator", label: "Creator Shots" },
-  { id: "pov", label: "Trial Reels" },
 ] as const satisfies readonly { id: SpotTabId; label: string }[];
 
 export const DEFAULT_SPOT_TAB: SpotTabId = "showcase";

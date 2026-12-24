@@ -38,7 +38,7 @@ type SpotPhotoCarouselProps = {
   onDeleteThumbnail?: (photo: SpotDetail["photos"][number]) => void;
   // Given, a weather button beside the all-photos one opens the weather picker.
   onEditTags?: () => void;
-  // Shown before the weather button, e.g. the Ready to shoot toggle.
+  // Shown on a row with the buttons, under the dots, e.g. the Ready to shoot toggle.
   listToggle?: ReactNode;
 };
 
@@ -95,6 +95,38 @@ export function SpotPhotoCarousel({
   const hasLabels = tags.length > 0 || Boolean(weatherButton);
   const labels = hasLabels && <SpotWeatherEmojis tags={tags} />;
   const hasPhotoControls = photos.length > 1 || Boolean(extraThumbnail) || Boolean(onAdd);
+
+  const photoButtons = (
+    <>
+      {weatherButton}
+      {onAdd && (
+        <ActionIcon
+          aria-label="Add photos"
+          onClick={onAdd}
+          size={40}
+          radius="sm"
+          variant="filled"
+          autoContrast
+          style={{ flex: "none" }}
+        >
+          <IconPlus size={18} stroke={2.5} />
+        </ActionIcon>
+      )}
+      <ActionIcon
+        aria-label={`See all ${photos.length} ${photos.length === 1 ? "photo" : "photos"}`}
+        aria-haspopup="dialog"
+        onClick={() => setIsGridOpen(true)}
+        size={40}
+        radius="sm"
+        variant="default"
+        bg="teal.6"
+        bd={`1px solid ${theme.colors.teal[4]}`}
+        style={{ flex: "none" }}
+      >
+        <IconLayoutGrid size={18} color={theme.colors.amber[5]} />
+      </ActionIcon>
+    </>
+  );
 
   function goToPhoto(index: number) {
     const track = trackRef.current;
@@ -221,8 +253,9 @@ export function SpotPhotoCarousel({
         </div>
       </Modal>
 
-      {hasPhotoControls && (
-        // One row: weather on the left, dots in the gap, all-photos button on the right.
+      {hasPhotoControls && (!listToggle || tags.length > 0 || photos.length > 1) && (
+        // One row: weather on the left, dots in the gap, buttons on the right. With a list toggle,
+        // the buttons share a second row with it instead, as they don't all fit on a phone.
         <Box
           px="md"
           pt="sm"
@@ -254,36 +287,17 @@ export function SpotPhotoCarousel({
             <PhotoDots count={photos.length} activeIndex={activeIndex} />
           </Group>
           <Group justify="flex-end" gap={8} wrap="nowrap">
-            {listToggle}
-            {weatherButton}
-            {onAdd && (
-              <ActionIcon
-                aria-label="Add photos"
-                onClick={onAdd}
-                size={40}
-                radius="sm"
-                variant="filled"
-                autoContrast
-                style={{ flex: "none" }}
-              >
-                <IconPlus size={18} stroke={2.5} />
-              </ActionIcon>
-            )}
-            <ActionIcon
-              aria-label={`See all ${photos.length} ${photos.length === 1 ? "photo" : "photos"}`}
-              aria-haspopup="dialog"
-              onClick={() => setIsGridOpen(true)}
-              size={40}
-              radius="sm"
-              variant="default"
-              bg="teal.6"
-              bd={`1px solid ${theme.colors.teal[4]}`}
-              style={{ flex: "none" }}
-            >
-              <IconLayoutGrid size={18} color={theme.colors.amber[5]} />
-            </ActionIcon>
+            {!listToggle && photoButtons}
           </Group>
         </Box>
+      )}
+      {hasPhotoControls && listToggle && (
+        <Group justify="space-between" wrap="nowrap" gap="sm" px="md" pt="xs">
+          {listToggle}
+          <Group gap={8} wrap="nowrap">
+            {photoButtons}
+          </Group>
+        </Group>
       )}
 
       <Drawer

@@ -1,6 +1,6 @@
 # ShotMap
 
-My photo spots around London on a map: planning shoots, reel ideas, creator shots and trial reels.
+My photo spots around London on a map: planning shoots, reel ideas and creator shots.
 
 Split out of the photography portfolio, where it lived at `/maps`. It shares the portfolio's Neon
 database and Vercel Blob store, so all spots, photos and reels carry over as they are.

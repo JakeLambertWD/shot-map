@@ -33,7 +33,7 @@ export function ReadyToShootToggle({ spotId, onError }: ReadyToShootToggleProps)
 
   return (
     <Switch
-      aria-label={label}
+      label={label}
       checked={pending ?? has(spotId)}
       onChange={(event) => toggle(event.currentTarget.checked)}
       disabled={!list.isSuccess || pending !== null}
@@ -42,6 +42,10 @@ export function ReadyToShootToggle({ spotId, onError }: ReadyToShootToggleProps)
       withThumbIndicator={false}
       thumbIcon={<ListIcon size={14} color="var(--mantine-color-teal-9)" />}
       style={{ flex: "none" }}
+      styles={{
+        body: { alignItems: "center" },
+        label: { color: "var(--mantine-color-teal-0)", fontSize: 14, whiteSpace: "nowrap" },
+      }}
     />
   );
 }
