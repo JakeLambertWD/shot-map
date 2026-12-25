@@ -1,5 +1,4 @@
 export const SUGGESTED_SPOT_TAGS = [
-  "any",
   "sunrise",
   "rain",
   "sunset",
@@ -19,6 +18,7 @@ export const SPOT_TAG_EMOJIS: Record<string, string> = {
   rain: "🌧️",
   snow: "❄️",
   autumn: "🍂",
+  // No longer offered, but spots tagged with it before still show it.
   any: "🌍",
 };
 

@@ -34,9 +34,10 @@ export function getWeatherEmoji(tag: string) {
   return SPOT_TAG_EMOJIS[tag];
 }
 
-// The suggested weather options, then any custom ones spots use. "Any" isn't a filter.
+// The suggested weather options, then any custom ones spots use. "Any", which older spots can
+// still have, isn't a filter.
 export function getWeatherFilterOptions(spots: SpotSummary[]) {
-  const options: string[] = SUGGESTED_SPOT_TAGS.filter((tag) => tag !== ANY_WEATHER_TAG);
+  const options: string[] = [...SUGGESTED_SPOT_TAGS];
   for (const spot of spots) {
     for (const tag of spot.tags) {
       if (tag !== ANY_WEATHER_TAG && !options.includes(tag)) options.push(tag);
