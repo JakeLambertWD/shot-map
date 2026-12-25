@@ -80,8 +80,16 @@ export type ReelKind = (typeof REEL_KINDS)[number];
 // Alternative hooks a reel idea can have, beside its name.
 export const MAX_REEL_HOOKS = 10;
 
+// Instagram inspo links a reel idea can have.
+export const MAX_REEL_LINKS = 10;
+
 // Reel ideas that can be added along with a new spot.
 export const MAX_SPOT_REELS = 20;
+
+// "https://www.instagram.com/reel/abc/" → "reel/abc", for showing links in a list.
+export function formatInstagramUrl(value: string) {
+  return new URL(value).pathname.replace(/^\/|\/$/g, "");
+}
 
 // Reel inspo links must point at Instagram (a reel, post, etc.).
 export function isInstagramUrl(value: string) {

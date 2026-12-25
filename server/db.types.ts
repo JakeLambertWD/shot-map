@@ -111,6 +111,7 @@ export interface PhotoSpotReel {
   hooks: Generated<string[]>;
   id: Generated<string>;
   instagram_url: string | null;
+  instagram_urls: Generated<string[]>;
   kind: Generated<string>;
   needs_filmer: Generated<boolean>;
   position: Generated<number>;

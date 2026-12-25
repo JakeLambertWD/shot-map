@@ -1,7 +1,7 @@
 "use client";
 
 import { api } from "@/app/providers";
-import { isInstagramUrl, MAX_REEL_HOOKS, type ReelKind } from "@/lib/photo-spots";
+import { isInstagramUrl, MAX_REEL_HOOKS, MAX_REEL_LINKS, type ReelKind } from "@/lib/photo-spots";
 import {
   ActionIcon,
   Box,
@@ -32,8 +32,10 @@ type NewReelFormProps = {
   onCreated: (reelId: string) => void;
 };
 
-// A hook or clip being written before the reel is saved, with a key for React.
+// A hook, Instagram link or clip being written before the reel is saved, with a key for React.
 type DraftHook = { key: number; text: string };
+// showError waits for the field to be left before complaining about a half-typed link.
+type DraftLink = { key: number; url: string; showError: boolean };
 type DraftClip = ReelClipDraft & { key: number };
 
 // Which clip is being written: a draft clip's key, "new" for the add form, or none.
@@ -54,14 +56,14 @@ export function NewReelForm({
   const [kind, setKind] = useState<ReelKind>(initialKind);
   // The Instagram creator, without its @.
   const [creator, setCreator] = useState("");
-  const [instagramUrl, setInstagramUrl] = useState("");
-  // Waits for the field to be left before complaining about a half-typed link.
-  const [showLinkError, setShowLinkError] = useState(false);
+  // Starts with one empty field; blank links aren't saved.
+  const [links, setLinks] = useState<DraftLink[]>([{ key: 0, url: "", showError: false }]);
   const [needsFilmer, setNeedsFilmer] = useState(false);
   const [hooks, setHooks] = useState<DraftHook[]>([]);
   const [clips, setClips] = useState<DraftClip[]>([]);
   const [clipEditing, setClipEditing] = useState<ClipEditing>(null);
-  const nextKey = useRef(0);
+  // Key 0 is the first link field.
+  const nextKey = useRef(1);
 
   const createReel = api.reels.create.useMutation({
     onSuccess: async ({ id }) => {
@@ -76,6 +78,16 @@ export function NewReelForm({
     setHooks((current) => [...current, { key: nextKey.current++, text: "" }]);
   }
 
+  function addLink() {
+    setLinks((current) => [...current, { key: nextKey.current++, url: "", showError: false }]);
+  }
+
+  function updateLink(key: number, changes: Partial<DraftLink>) {
+    setLinks((current) =>
+      current.map((link) => (link.key === key ? { ...link, ...changes } : link)),
+    );
+  }
+
   function saveClip(draft: ReelClipDraft) {
     if (clipEditing === "new") {
       setClips((current) => [...current, { ...draft, key: nextKey.current++ }]);
@@ -87,12 +99,13 @@ export function NewReelForm({
     setClipEditing(null);
   }
 
-  const trimmedLink = instagramUrl.trim();
-  const isLinkValid = !trimmedLink || isInstagramUrl(trimmedLink);
+  const isLinkValid = ({ url }: DraftLink) => !url.trim() || isInstagramUrl(url);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!isLinkValid) return setShowLinkError(true);
+    if (!links.every(isLinkValid)) {
+      return setLinks((current) => current.map((link) => ({ ...link, showError: true })));
+    }
     // Waits for an open clip to be saved or cancelled, so it isn't lost.
     if (!title.trim() || clipEditing !== null) return;
 
@@ -101,7 +114,7 @@ export function NewReelForm({
       kind,
       title,
       creator,
-      instagramUrl: trimmedLink || undefined,
+      instagramUrls: links.map((link) => link.url.trim()).filter(Boolean),
       needsFilmer,
       hooks: hooks.map((hook) => hook.text.trim()).filter(Boolean),
       clips: clips.map(({ description, onScreenText, howToFilm, durationSeconds }) => ({
@@ -153,24 +166,58 @@ export function NewReelForm({
             maxLength={60}
           />
 
-          <TextInput
-            label="Instagram link (optional)"
-            placeholder="https://www.instagram.com/reel/…"
-            leftSection={<IconBrandInstagram size={18} aria-hidden />}
-            value={instagramUrl}
-            onChange={(event) => setInstagramUrl(event.currentTarget.value)}
-            onBlur={() => setShowLinkError(true)}
-            error={
-              showLinkError && !isLinkValid
-                ? "Paste a link from instagram.com, like a reel or post."
-                : null
-            }
-            type="url"
-            inputMode="url"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-          />
+          <Stack gap={6}>
+            {links.map((link, index) => (
+              <Group key={link.key} gap={4} wrap="nowrap" align="flex-start">
+                <TextInput
+                  flex={1}
+                  label={index === 0 ? "Instagram links (optional)" : undefined}
+                  aria-label={`Instagram link ${index + 1}`}
+                  placeholder="https://www.instagram.com/reel/…"
+                  leftSection={<IconBrandInstagram size={18} aria-hidden />}
+                  value={link.url}
+                  onChange={(event) => updateLink(link.key, { url: event.currentTarget.value })}
+                  onBlur={() => updateLink(link.key, { showError: true })}
+                  error={
+                    link.showError && !isLinkValid(link)
+                      ? "Paste a link from instagram.com, like a reel or post."
+                      : null
+                  }
+                  type="url"
+                  inputMode="url"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  autoFocus={index > 0}
+                />
+                {index > 0 && (
+                  <ActionIcon
+                    aria-label={`Remove Instagram link ${index + 1}`}
+                    variant="subtle"
+                    color="teal.1"
+                    size={36}
+                    onClick={() =>
+                      setLinks((current) => current.filter((other) => other.key !== link.key))
+                    }
+                  >
+                    <IconX size={16} />
+                  </ActionIcon>
+                )}
+              </Group>
+            ))}
+            {links.length < MAX_REEL_LINKS && (
+              <Button
+                variant="subtle"
+                color="amber.5"
+                size="compact-sm"
+                leftSection={<IconPlus size={14} stroke={2.5} />}
+                onClick={addLink}
+                style={{ alignSelf: "flex-start" }}
+              >
+                Add another link
+              </Button>
+            )}
+          </Stack>
 
           <Switch
             label="Needs filmer"

@@ -21,11 +21,12 @@ import {
 import { IconChevronDown, IconChevronUp, IconPlus, IconUsers } from "@tabler/icons-react";
 import { useState } from "react";
 import { REEL_CARD_BORDER } from "./Reels.constants";
-import { InstagramInspoButton } from "./InstagramInspoButton";
 import { InstagramLinkSheet } from "./InstagramLinkSheet";
 import { ReelClipEditor, type ReelClipDraft } from "./ReelClipEditor";
 import { ReelClipRow } from "./ReelClipRow";
 import { ReelHooks } from "./ReelHooks";
+import { ReelInstagramButton } from "./ReelInstagramButton";
+import { ReelLinks } from "./ReelLinks";
 import { ReelTypePill } from "./ReelTypePill";
 
 type ReelCardProps = {
@@ -46,6 +47,8 @@ export function ReelCard({ spotId, reel, expanded, onToggle, showType }: ReelCar
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
   // The creator being edited, without its @; null when it isn't being edited.
   const [creatorDraft, setCreatorDraft] = useState<string | null>(null);
+  // The link being changed in the sheet; null when adding one.
+  const [editingLink, setEditingLink] = useState<string | null>(null);
   const [linkSheetOpen, setLinkSheetOpen] = useState(false);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
@@ -66,7 +69,7 @@ export function ReelCard({ spotId, reel, expanded, onToggle, showType }: ReelCar
     onSuccess: async () => (await refresh(), setCreatorDraft(null)),
   });
   const setKind = api.reels.setKind.useMutation({ onSuccess: refresh });
-  const setInstagramUrl = api.reels.setInstagramUrl.useMutation({ onSuccess: refresh });
+  const setInstagramUrls = api.reels.setInstagramUrls.useMutation({ onSuccess: refresh });
   const setNeedsFilmer = api.reels.setNeedsFilmer.useMutation({ onSuccess: refresh });
 
   // Shows the new setting straight away while it saves.
@@ -111,6 +114,20 @@ export function ReelCard({ spotId, reel, expanded, onToggle, showType }: ReelCar
   function saveClip(draft: ReelClipDraft) {
     if (clipEditing === "new") addClip.mutate({ reelId: reel.id, ...draft });
     else if (clipEditing) updateClip.mutate({ id: clipEditing, ...draft });
+  }
+
+  function openLinkSheet(url: string | null) {
+    setEditingLink(url);
+    setLinkSheetOpen(true);
+  }
+
+  // Adds a link, or changes the one being edited; null removes it.
+  function saveLink(url: string | null) {
+    const instagramUrls =
+      editingLink === null
+        ? [...reel.instagramUrls, ...(url ? [url] : [])]
+        : reel.instagramUrls.flatMap((saved) => (saved === editingLink ? (url ?? []) : saved));
+    return setInstagramUrls.mutateAsync({ id: reel.id, instagramUrls });
   }
 
   function saveTitle() {
@@ -168,7 +185,7 @@ export function ReelCard({ spotId, reel, expanded, onToggle, showType }: ReelCar
           </Stack>
         )}
 
-        <InstagramInspoButton url={reel.instagramUrl} onAdd={() => setLinkSheetOpen(true)} />
+        <ReelInstagramButton urls={reel.instagramUrls} onAdd={() => openLinkSheet(null)} />
 
         <ActionIcon
           aria-label={expanded ? "Collapse reel" : "Expand reel"}
@@ -236,6 +253,12 @@ export function ReelCard({ spotId, reel, expanded, onToggle, showType }: ReelCar
               </Button>
             ))}
 
+          <ReelLinks
+            urls={reel.instagramUrls}
+            onEdit={openLinkSheet}
+            onAdd={() => openLinkSheet(null)}
+          />
+
           {CAN_EDIT_SPOTS && creatorDraft !== null && (
             <TextInput
               mt="sm"
@@ -296,16 +319,6 @@ export function ReelCard({ spotId, reel, expanded, onToggle, showType }: ReelCar
               >
                 {reel.creator ? "Edit creator" : "Add creator"}
               </Button>
-              {reel.instagramUrl && (
-                <Button
-                  variant="subtle"
-                  color="teal.1"
-                  size="compact-sm"
-                  onClick={() => setLinkSheetOpen(true)}
-                >
-                  Edit link
-                </Button>
-              )}
               <Button
                 variant="subtle"
                 color="red.5"
@@ -322,10 +335,10 @@ export function ReelCard({ spotId, reel, expanded, onToggle, showType }: ReelCar
       {CAN_EDIT_SPOTS && (
         <InstagramLinkSheet
           title={reel.title}
-          currentUrl={reel.instagramUrl}
+          currentUrl={editingLink}
           opened={linkSheetOpen}
           onClose={() => setLinkSheetOpen(false)}
-          onSave={(instagramUrl) => setInstagramUrl.mutateAsync({ id: reel.id, instagramUrl })}
+          onSave={saveLink}
         />
       )}
 

@@ -1,4 +1,4 @@
-import { MAX_REEL_HOOKS, REEL_KINDS } from "@/lib/photo-spots";
+import { MAX_REEL_HOOKS, MAX_REEL_LINKS, REEL_KINDS } from "@/lib/photo-spots";
 import { TRPCError } from "@trpc/server";
 import { sql } from "kysely";
 import { z } from "zod";
@@ -29,7 +29,8 @@ const reelSchema = z.object({
   title: z.string(),
   // Alternative hooks to try, beside the title (the main hook).
   hooks: z.array(z.string()),
-  instagramUrl: z.string().nullable(),
+  // Instagram posts to take inspiration from, in order.
+  instagramUrls: z.array(z.string()),
   // The Instagram creator the idea came from, e.g. "@someone".
   creator: z.string().nullable(),
   // Needs someone else to film it, because I'm in the shot.
@@ -61,6 +62,11 @@ export type SpotReelClip = z.infer<typeof reelClipSchema>;
 
 const titleSchema = z.string().trim().min(1, "Give the reel a name").max(160);
 const hookSchema = z.string().trim().min(1, "Write the hook").max(160);
+// The same link twice is saved once.
+const instagramUrlsSchema = z
+  .array(instagramUrlSchema)
+  .max(MAX_REEL_LINKS)
+  .transform((urls) => [...new Set(urls)]);
 // Optional clip notes: blank saves as null.
 const clipNoteSchema = z
   .string()
@@ -114,7 +120,7 @@ export const reelsRouter = router({
             "kind",
             "title",
             "hooks",
-            "instagram_url as instagramUrl",
+            "instagram_urls as instagramUrls",
             "creator",
             "needs_filmer as needsFilmer",
             "position",
@@ -256,8 +262,8 @@ export const reelsRouter = router({
         kind: z.enum(REEL_KINDS).default("bts"),
         title: titleSchema,
         creator: creatorSchema.optional(),
-        // The Instagram post the idea came from.
-        instagramUrl: instagramUrlSchema.optional(),
+        // The Instagram posts the idea came from.
+        instagramUrls: instagramUrlsSchema.default([]),
         needsFilmer: z.boolean().default(false),
         // Alternative hooks and clips can be added along with the reel.
         hooks: z.array(hookSchema).max(MAX_REEL_HOOKS).default([]),
@@ -280,6 +286,7 @@ export const reelsRouter = router({
               "title",
               "creator",
               "instagram_url",
+              "instagram_urls",
               "hooks",
               "needs_filmer",
               "position",
@@ -292,7 +299,8 @@ export const reelsRouter = router({
                   eb.val(input.kind).as("kind"),
                   eb.val(input.title).as("title"),
                   eb.val(input.creator ?? null).as("creator"),
-                  eb.val(input.instagramUrl ?? null).as("instagram_url"),
+                  eb.val(input.instagramUrls[0] ?? null).as("instagram_url"),
+                  sql<string[]>`${input.instagramUrls}::text[]`.as("instagram_urls"),
                   sql<string[]>`${input.hooks}::text[]`.as("hooks"),
                   sql<boolean>`${input.needsFilmer}::boolean`.as("needs_filmer"),
                   eb.fn
@@ -422,15 +430,19 @@ export const reelsRouter = router({
       if (!updated) notFound("Reel");
     }),
 
-  // Pass null to remove the link.
-  setInstagramUrl: protectedProcedure
-    .input(z.object({ id: z.uuid(), instagramUrl: instagramUrlSchema.nullable() }))
+  // Saves the reel's Instagram links, in order, replacing the ones saved before. The older
+  // single-link column keeps the first.
+  setInstagramUrls: protectedProcedure
+    .input(z.object({ id: z.uuid(), instagramUrls: instagramUrlsSchema }))
     .mutation(async ({ ctx, input }) => {
       assertCanEdit();
 
       const updated = await getDb()
         .updateTable("photo_spot_reel")
-        .set({ instagram_url: input.instagramUrl })
+        .set({
+          instagram_url: input.instagramUrls[0] ?? null,
+          instagram_urls: input.instagramUrls,
+        })
         .where("id", "=", input.id)
         .where("spot_id", "in", ownedSpotIds(ctx.userId))
         .returning("id")
